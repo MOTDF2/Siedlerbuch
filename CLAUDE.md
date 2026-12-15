@@ -43,7 +43,11 @@ Neue Felder immer optional (`Object.assign(createX(), alt)` in `normalize()`).
 ## Statistik
 Filter: Gruppe, Jahr, Variante (alle / nur Grundspiel / mit Erweiterung X).
 Gruppe: Kennzahlen, Rangliste (Siegquote), Verlaufsdiagramm (SVG), Startposition → Schlussrang (alle Positionen), Sonderkarten und Sieg, Sonderkarten pro Spieler.
-Mitglied: Kennzahlen (inkl. Ø Rang), Siegesserie (aktuell/beste), Startposition, Kopf an Kopf, Sonderkarten mit Siegen.
+Mitglied: Kennzahlen (inkl. Ø Rang), Siegesserie (aktuell/beste), Form (letzte 10 als Punktreihe, Form- vs. Gesamtquote), Startposition, Kopf an Kopf, Sonderkarten.
+Gruppe (v4): Form-Tabelle pro Spieler nach «Siege im Verlauf».
+Kopf an Kopf (v4): sortiert nach «vorne» absteigend; vorne >50% grün, <50% rot; hinten <50% grün, >50% rot; Name in Farbe von «vorne»; genau 50% Standardfarbe.
+Sonderkarten (Gruppe und Mitglied): nur Prozentangaben (v4).
+Mitglied-Auswahl: Optgroups «Aktiv» / «Archiviert». Titel Gruppenbild/-PDF enthält den Gruppennamen.
 Teilen: beide Ansichten als PNG oder PDF. Statistik wird als «Blöcke» beschrieben (`blocksHTML` für Bildschirm, `drawReport` für Canvas); PDF = eigener Mini-Writer mit JPEG (DCTDecode), vorab erzeugt.
 Partienliste: Spieler auf zwei Zeilen (oben ceil(n/2)). Version nur unter «Mehr».
 
@@ -54,5 +58,5 @@ Partienliste: Spieler auf zwei Zeilen (oben ceil(n/2)). Version nur unter «Mehr
 v2 (15.12.2026): rote Siedlung auf Getreide-Hexfeld, blaues Meer. Selbst gezeichnet (Pillow-Skript, Entwürfe im Projektordner `siedlerbuch/icon-entwuerfe/`), kein offizielles Artwork.
 
 ## Offene Punkte / Ideen
-- Gruppenstatistik-Vorschläge (v3 genannt, nicht gebaut): Elo-Wertung, Form der letzten 10 Partien, Saison-/Jahressieger, Nemesis/Lieblingsgegner, Ø Siegerpunkte und Vorsprung, Partien pro Monat, Dauer nach Spieleranzahl, Variantenvergleich.
+- Gruppenstatistik-Vorschläge (v3 genannt, nicht gebaut; Elo von Gregi nicht gewünscht): Saison-/Jahressieger, Nemesis/Lieblingsgegner, Ø Siegerpunkte und Vorsprung, Partien pro Monat, Dauer nach Spieleranzahl, Variantenvergleich.
 - Live-Würfeltracker, Spielabend-Modus, Elo-Wertung, Abzeichen, Foto vom Brett (eigener Object Store, ArrayBuffer).
