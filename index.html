@@ -1,0 +1,1001 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, viewport-fit=cover">
+<title>Siedlerbuch</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Siedlerbuch">
+<meta name="theme-color" content="#B5652D">
+<style>
+:root{
+  --bg:#F7F3EC; --surface:#FFFFFF; --text:#2B2420; --muted:#7A6E64; --line:#E6DDD0;
+  --accent:#B5652D; --accent-soft:#F4E3D3; --green:#2E7D32; --danger:#B3261E; --gold:#C9971C;
+  --radius:14px;
+  font-family:'Aptos','Segoe UI',system-ui,-apple-system,sans-serif;
+}
+*{box-sizing:border-box;}
+[hidden]{display:none !important;}
+html{touch-action:manipulation; -webkit-text-size-adjust:100%;}
+body{margin:0; background:var(--bg); color:var(--text);
+  padding-top:var(--topbar-h,64px); padding-bottom:var(--tabbar-h,72px); font-size:16px; line-height:1.4;}
+input,select,textarea,button{font:inherit; font-size:16px; color:inherit;}
+input,select,textarea{width:100%; padding:10px 12px; border:1px solid var(--line); border-radius:10px; background:var(--surface);}
+textarea{min-height:70px; resize:vertical;}
+label{display:block; font-size:14px; color:var(--muted); margin:12px 0 4px;}
+h2{font-size:18px; margin:20px 0 8px;}
+h3{font-size:16px; margin:16px 0 6px;}
+
+header.topbar{position:fixed; top:0; left:0; right:0; z-index:20; display:flex; align-items:center; justify-content:space-between;
+  padding:calc(12px + env(safe-area-inset-top)) 18px 12px; background:var(--bg); border-bottom:1px solid var(--line);}
+header.topbar h1{margin:0; font-size:22px;}
+#versionTag{font-size:12px; color:var(--muted);}
+nav.tabbar{position:fixed; bottom:0; left:0; right:0; z-index:30; display:flex;
+  padding:6px 4px calc(6px + env(safe-area-inset-bottom)); background:var(--surface); border-top:1px solid var(--line);}
+nav.tabbar button{flex:1; border:0; background:none; padding:6px 2px; font-size:11px; color:var(--muted); display:flex; flex-direction:column; align-items:center; gap:2px;}
+nav.tabbar button .ico{font-size:20px; line-height:1;}
+nav.tabbar button.active{color:var(--accent); font-weight:600;}
+
+main{padding:12px 16px 24px; max-width:720px; margin:0 auto;}
+.page{animation:fade .15s ease;}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.fab{position:fixed; right:18px; bottom:calc(var(--tabbar-h,72px) + 16px); z-index:25; width:58px; height:58px; border-radius:50%;
+  border:0; background:var(--accent); color:#fff; font-size:30px; box-shadow:0 4px 14px rgba(0,0,0,.25);}
+
+.card{background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); padding:12px 14px; margin:10px 0;}
+.card.tap{cursor:pointer;}
+.row{display:flex; align-items:center; gap:10px;}
+.row.between{justify-content:space-between;}
+.muted{color:var(--muted); font-size:14px;}
+.small{font-size:13px;}
+.empty{text-align:center; color:var(--muted); padding:40px 10px;}
+.btn{display:block; width:100%; padding:12px; border-radius:12px; border:1px solid var(--line); background:var(--surface); text-align:center; margin:8px 0; cursor:pointer;}
+.btn.primary{background:var(--accent); border-color:var(--accent); color:#fff; font-weight:600;}
+.btn.danger{color:var(--danger); border-color:#E9C2BF;}
+.btn.inline{display:inline-block; width:auto; padding:8px 12px; margin:0;}
+.chip{display:inline-flex; align-items:center; gap:6px; padding:6px 10px; border-radius:999px; border:1px solid var(--line); background:var(--surface); margin:3px 4px 3px 0; font-size:14px; cursor:pointer; user-select:none;}
+.chip.on{background:var(--accent-soft); border-color:var(--accent); color:var(--accent); font-weight:600;}
+.dot{display:inline-block; width:14px; height:14px; border-radius:50%; border:1px solid rgba(0,0,0,.25); flex:none;}
+.badge{display:inline-block; font-size:12px; padding:2px 7px; border-radius:999px; background:var(--accent-soft); color:var(--accent); margin-left:4px;}
+.badge.gold{background:#F8EBC6; color:#8A6410;}
+.seg{display:flex; background:var(--line); border-radius:10px; padding:3px; margin:4px 0 8px;}
+.seg button{flex:1; border:0; background:none; padding:8px; border-radius:8px; font-size:15px;}
+.seg button.on{background:var(--surface); font-weight:600; box-shadow:0 1px 3px rgba(0,0,0,.12);}
+.filters{display:grid; grid-template-columns:1fr 1fr; gap:8px;}
+.filters select{padding:8px 10px;}
+.subhead{position:-webkit-sticky; position:sticky; top:var(--topbar-h,64px); z-index:5; background:var(--bg); padding:6px 0 4px;}
+.kpis{display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:8px 0;}
+.kpi{background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:10px 8px; text-align:center;}
+.kpi b{display:block; font-size:20px;}
+.kpi span{font-size:12px; color:var(--muted);}
+table{width:100%; border-collapse:collapse; font-size:14px;}
+th,td{padding:7px 4px; text-align:left; border-bottom:1px solid var(--line);}
+th{font-size:12px; color:var(--muted); font-weight:600;}
+td.num,th.num{text-align:right; font-variant-numeric:tabular-nums;}
+.bar{height:10px; border-radius:5px; background:var(--accent); min-width:2px;}
+.barwrap{background:var(--line); border-radius:5px; overflow:hidden;}
+.banner{background:#FFF4D6; border:1px solid #EAD08A; border-radius:12px; padding:10px 12px; margin:8px 0; font-size:14px;}
+.legend{display:flex; flex-wrap:wrap; gap:4px 12px; font-size:13px; margin-top:6px;}
+svg text{font-family:inherit;}
+
+/* Sheets */
+.sheet{position:fixed; left:0; right:0; top:0; bottom:0; z-index:50; overflow-y:auto; overflow-x:hidden; background:var(--bg);
+  touch-action:pan-y; -webkit-overflow-scrolling:touch; padding-bottom:calc(24px + env(safe-area-inset-bottom));}
+.sheet-head{position:-webkit-sticky; position:sticky; top:0; z-index:2; display:flex; align-items:center; justify-content:space-between;
+  padding:calc(10px + env(safe-area-inset-top)) 12px 10px; background:var(--bg); border-bottom:1px solid var(--line);}
+.sheet-head h2{margin:0; font-size:17px;}
+.sheet-head button{border:0; background:none; color:var(--accent); font-size:16px; padding:6px 8px;}
+.sheet-head button.save{font-weight:700;}
+.sheet-body{padding:4px 16px 16px; max-width:720px; margin:0 auto;}
+body.locked{overflow:hidden;}
+.pl{background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:10px; margin:8px 0;}
+.pl-grid{display:grid; grid-template-columns:auto 1fr 92px; gap:8px; align-items:center;}
+.pl-grid .name{font-weight:600;}
+.pl-sub{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px;}
+.pl-sub select{padding:8px;}
+.seatbtn{border:1px solid var(--line); background:var(--bg); border-radius:8px; width:34px; height:34px; font-size:16px;}
+.seatno{display:inline-flex; width:26px; height:26px; border-radius:50%; background:var(--accent-soft); color:var(--accent); align-items:center; justify-content:center; font-weight:700; font-size:14px;}
+.pts{text-align:center; font-weight:700;}
+.hidden-file{position:absolute; top:0; left:0; opacity:0; width:1px; height:1px;}
+.winner-line{font-weight:600;}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <h1 id="pageTitle">Partien</h1>
+  <span id="versionTag"></span>
+</header>
+
+<main>
+  <!-- Partien -->
+  <section id="page-games" class="page">
+    <div id="backupBanner" class="banner" hidden></div>
+    <div class="subhead"><select id="gamesGroupFilter" aria-label="Gruppe filtern"></select></div>
+    <div id="gamesList"></div>
+  </section>
+
+  <!-- Statistik -->
+  <section id="page-stats" class="page" hidden>
+    <div class="seg" id="statsMode">
+      <button data-mode="group" class="on">Gruppe</button>
+      <button data-mode="member">Mitglied</button>
+    </div>
+    <div class="filters">
+      <select id="statsGroup" aria-label="Gruppe"></select>
+      <select id="statsYear" aria-label="Jahr"></select>
+      <select id="statsVariant" aria-label="Variante"></select>
+      <select id="statsMember" aria-label="Mitglied"></select>
+    </div>
+    <div id="statsContent"></div>
+  </section>
+
+  <!-- Gruppen -->
+  <section id="page-groups" class="page" hidden>
+    <div id="groupsList"></div>
+  </section>
+
+  <!-- Mitglieder -->
+  <section id="page-members" class="page" hidden>
+    <div id="membersList"></div>
+  </section>
+
+  <!-- Mehr -->
+  <section id="page-more" class="page" hidden>
+    <h2>Datensicherung</h2>
+    <div class="card">
+      <div class="muted" id="lastBackupInfo"></div>
+      <button class="btn primary" id="btnExport">Backup erstellen (JSON)</button>
+      <button class="btn" id="btnImport">Backup wiederherstellen</button>
+      <input type="file" id="importFile" class="hidden-file" accept="application/json,.json">
+      <div class="muted small">Die Daten liegen nur auf diesem Gerät. Beim Löschen der App vom Homescreen gehen sie verloren. Backup regelmässig erstellen und z.&nbsp;B. in der Dateien-App oder per Mail sichern.</div>
+    </div>
+    <h2>Export</h2>
+    <div class="card">
+      <button class="btn" id="btnCsv">Alle Partien als CSV (Excel)</button>
+    </div>
+    <h2>Über</h2>
+    <div class="card muted small" id="aboutInfo">
+      Siedlerbuch – private Statistik für Siedler-Spielabende. Offline, ohne Login.
+    </div>
+  </section>
+</main>
+
+<button class="fab" id="fab" aria-label="Neu">+</button>
+
+<nav class="tabbar">
+  <button data-page="games" class="active"><span class="ico">🎲</span>Partien</button>
+  <button data-page="stats"><span class="ico">📊</span>Statistik</button>
+  <button data-page="groups"><span class="ico">👥</span>Gruppen</button>
+  <button data-page="members"><span class="ico">🙂</span>Mitglieder</button>
+  <button data-page="more"><span class="ico">⚙️</span>Mehr</button>
+</nav>
+
+<!-- Sheet: Mitglied -->
+<div class="sheet" id="sheetMember" hidden>
+  <div class="sheet-head">
+    <button id="memberCancel">Abbrechen</button>
+    <h2 id="memberSheetTitle">Mitglied</h2>
+    <button class="save" id="memberSave">Sichern</button>
+  </div>
+  <div class="sheet-body">
+    <label for="memberName">Name</label>
+    <input type="text" id="memberName" autocomplete="off" maxlength="40">
+    <label>Lieblingsfarbe (Vorschlag bei neuen Partien)</label>
+    <div id="memberColorChips"></div>
+    <label class="row" style="color:var(--text);font-size:16px;margin-top:16px;">
+      <input type="checkbox" id="memberArchived" style="width:auto;"> Archiviert (in neuen Partien ausblenden)
+    </label>
+    <button class="btn danger" id="memberDelete" hidden>Mitglied löschen</button>
+  </div>
+</div>
+
+<!-- Sheet: Gruppe -->
+<div class="sheet" id="sheetGroup" hidden>
+  <div class="sheet-head">
+    <button id="groupCancel">Abbrechen</button>
+    <h2 id="groupSheetTitle">Gruppe</h2>
+    <button class="save" id="groupSave">Sichern</button>
+  </div>
+  <div class="sheet-body">
+    <label for="groupName">Name</label>
+    <input type="text" id="groupName" autocomplete="off" maxlength="40">
+    <label>Mitglieder</label>
+    <div id="groupMemberChips"></div>
+    <div class="muted small" id="groupNoMembers" hidden>Zuerst unter «Mitglieder» Personen erfassen.</div>
+    <label for="groupVp">Standard-Siegpunkte</label>
+    <input type="text" id="groupVp" inputmode="numeric" maxlength="2">
+    <label>Standard-Erweiterungen</label>
+    <div id="groupExpChips"></div>
+    <button class="btn danger" id="groupDelete" hidden>Gruppe löschen</button>
+  </div>
+</div>
+
+<!-- Sheet: Partie -->
+<div class="sheet" id="sheetGame" hidden>
+  <div class="sheet-head">
+    <button id="gameCancel">Abbrechen</button>
+    <h2 id="gameSheetTitle">Partie</h2>
+    <button class="save" id="gameSave">Sichern</button>
+  </div>
+  <div class="sheet-body">
+    <div class="filters">
+      <div><label for="gameDate">Datum</label><input type="date" id="gameDate"></div>
+      <div><label for="gameGroup">Gruppe</label><select id="gameGroup"></select></div>
+    </div>
+    <label>Spiel</label>
+    <div class="muted small">Grundspiel, plus gewählte Erweiterungen:</div>
+    <div id="gameExpChips"></div>
+    <div class="filters">
+      <div><label for="gameVp">Siegpunkte-Ziel</label><input type="text" id="gameVp" inputmode="numeric" maxlength="2"></div>
+      <div><label for="gameDuration">Dauer (Minuten)</label><input type="text" id="gameDuration" inputmode="numeric" maxlength="4" placeholder="optional"></div>
+    </div>
+    <label>Teilnehmer (Tipp zum Auswählen)</label>
+    <div id="gamePickChips"></div>
+    <label>Reihenfolge, Farbe und Punkte <span class="muted small">(Platz 1 = Startspieler)</span></label>
+    <div id="gamePlayers"></div>
+    <div class="filters">
+      <div><label for="gameLR">Längste Handelsstrasse</label><select id="gameLR"></select></div>
+      <div><label for="gameLA">Grösste Rittermacht</label><select id="gameLA"></select></div>
+    </div>
+    <label for="gameWinner">Sieger</label>
+    <select id="gameWinner"></select>
+    <div class="muted small" id="gameWinnerHint"></div>
+    <label for="gameNotes">Notiz</label>
+    <textarea id="gameNotes" maxlength="500"></textarea>
+    <button class="btn danger" id="gameDelete" hidden>Partie löschen</button>
+  </div>
+</div>
+
+<script>
+'use strict';
+/* ===== Konstanten ===== */
+const APP_ID = 'siedlerbuch';
+const BACKUP_VERSION = 1;
+const EXPANSIONS = ['Seefahrer', 'Städte & Ritter', 'Händler & Barbaren', 'Entdecker & Piraten', '5–6 Spieler'];
+const COLORS = [
+  { id: 'rot', name: 'Rot', hex: '#C62828' },
+  { id: 'blau', name: 'Blau', hex: '#1E5BB8' },
+  { id: 'weiss', name: 'Weiss', hex: '#F2F2F2' },
+  { id: 'orange', name: 'Orange', hex: '#EF7D1A' },
+  { id: 'gruen', name: 'Grün', hex: '#2E7D32' },
+  { id: 'braun', name: 'Braun', hex: '#6D4C41' }
+];
+const CHART_COLORS = ['#B5652D', '#1E5BB8', '#2E7D32', '#C62828', '#8E44AD', '#EF7D1A', '#00897B', '#6D4C41', '#D81B60', '#546E7A'];
+const colorById = id => COLORS.find(c => c.id === id) || null;
+
+/* ===== Speicher (IndexedDB) – Name und Keys nie ändern ===== */
+const IDB_NAME = 'siedlerbuch-db', IDB_STORE = 'kv';
+const KEYS = ['members', 'groups', 'games', 'settings'];
+const idbPromise = new Promise((resolve, reject) => {
+  const req = indexedDB.open(IDB_NAME, 1);
+  req.onupgradeneeded = () => req.result.createObjectStore(IDB_STORE);
+  req.onsuccess = () => resolve(req.result); req.onerror = () => reject(req.error);
+});
+const Storage = {
+  async get(key){ try{ const db = await idbPromise; return await new Promise((res, rej) => {
+    const r = db.transaction(IDB_STORE, 'readonly').objectStore(IDB_STORE).get(key);
+    r.onsuccess = () => res(r.result !== undefined ? r.result : null); r.onerror = () => rej(r.error); });
+  }catch(e){ console.error('Storage get', e); return null; } },
+  async set(key, value){ try{ const db = await idbPromise; return await new Promise((res, rej) => {
+    const r = db.transaction(IDB_STORE, 'readwrite').objectStore(IDB_STORE).put(value, key);
+    r.onsuccess = () => res(true); r.onerror = () => rej(r.error); });
+  }catch(e){ console.error('Storage set', e); return false; } }
+};
+
+/* ===== Datenmodell ===== */
+const createMember = () => ({ id: '', name: '', color: '', archived: false, created: '' });
+const createGroup = () => ({ id: '', name: '', memberIds: [], vpTarget: 10, expansions: [], created: '' });
+const createPlayer = () => ({ memberId: '', color: '', points: null });
+const createGame = () => ({ id: '', date: '', groupId: '', expansions: [], vpTarget: 10, durationMin: null,
+  players: [], winnerId: '', longestRoadId: '', largestArmyId: '', notes: '', created: '', updated: '' });
+const createSettings = () => ({ lastBackup: '' });
+
+const state = { members: [], groups: [], games: [], settings: createSettings() };
+
+function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function parseIntSafe(v){ const n = parseInt(String(v || '').replace(/[^\d-]/g, ''), 10); return isNaN(n) ? null : n; }
+function todayISO(){ const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+function fmtDate(iso){ if (!iso) return ''; const [y, m, d] = iso.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString('de-CH', { day: '2-digit', month: '2-digit', year: 'numeric' }); }
+function fmtPct(x){ return isFinite(x) ? Math.round(x * 100) + '%' : '–'; }
+function fmtNum(x, d = 1){ return isFinite(x) ? x.toLocaleString('de-CH', { minimumFractionDigits: d, maximumFractionDigits: d }) : '–'; }
+const memberById = id => state.members.find(m => m.id === id);
+const groupById = id => state.groups.find(g => g.id === id);
+const memberName = id => { const m = memberById(id); return m ? m.name : '(gelöscht)'; };
+
+function normalize(){
+  state.members = (state.members || []).filter(x => x && x.id).map(x => Object.assign(createMember(), x));
+  state.groups = (state.groups || []).filter(x => x && x.id).map(x => Object.assign(createGroup(), x));
+  state.games = (state.games || []).filter(x => x && x.id).map(x => {
+    const g = Object.assign(createGame(), x);
+    g.players = (g.players || []).filter(p => p && p.memberId).map(p => Object.assign(createPlayer(), p));
+    g.expansions = Array.isArray(g.expansions) ? g.expansions : [];
+    return g;
+  });
+  state.settings = Object.assign(createSettings(), state.settings || {});
+}
+
+async function load(){
+  for (const k of KEYS){ const v = await Storage.get(k); if (v != null) state[k] = v; }
+  normalize();
+}
+async function save(...keys){
+  for (const k of keys) await Storage.set(k, state[k]);
+  prepareExports();
+}
+
+/* ===== Navigation / Layout ===== */
+const $ = id => document.getElementById(id);
+let currentPage = 'games';
+const TITLES = { games: 'Partien', stats: 'Statistik', groups: 'Gruppen', members: 'Mitglieder', more: 'Mehr' };
+
+function measureBars(){
+  const r = document.documentElement.style;
+  r.setProperty('--topbar-h', document.querySelector('header.topbar').offsetHeight + 'px');
+  r.setProperty('--tabbar-h', document.querySelector('nav.tabbar').offsetHeight + 'px');
+}
+function fixFixedLayoutAfterKeyboard(){
+  window.scrollTo(0, window.scrollY);
+  document.body.style.display = 'none'; void document.body.offsetHeight; document.body.style.display = '';
+}
+
+function showPage(p){
+  currentPage = p;
+  document.querySelectorAll('main .page').forEach(s => { s.hidden = s.id !== 'page-' + p; });
+  document.querySelectorAll('nav.tabbar button').forEach(b => b.classList.toggle('active', b.dataset.page === p));
+  $('pageTitle').textContent = TITLES[p];
+  $('fab').hidden = !['games', 'groups', 'members'].includes(p);
+  window.scrollTo(0, 0);
+  render();
+}
+
+function render(){
+  if (currentPage === 'games') renderGames();
+  else if (currentPage === 'stats') renderStats();
+  else if (currentPage === 'groups') renderGroups();
+  else if (currentPage === 'members') renderMembers();
+  else if (currentPage === 'more') renderMore();
+}
+
+/* ===== Sheets ===== */
+function fitSheets(){
+  const vv = window.visualViewport;
+  document.querySelectorAll('.sheet:not([hidden])').forEach(s => {
+    if (vv){ s.style.top = vv.offsetTop + 'px'; s.style.height = vv.height + 'px'; s.style.bottom = 'auto'; }
+    else { s.style.top = ''; s.style.height = ''; s.style.bottom = ''; }
+  });
+  keepFocusVisible();
+}
+function keepFocusVisible(){
+  const el = document.activeElement;
+  if (!el || !/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)) return;
+  const s = el.closest('.sheet'); if (!s) return;
+  const head = s.querySelector('.sheet-head');
+  const top = s.getBoundingClientRect().top + (head ? head.offsetHeight : 0) + 8;
+  const bottom = s.getBoundingClientRect().bottom - 12;
+  const r = el.getBoundingClientRect();
+  if (r.bottom > bottom) s.scrollTop += r.bottom - bottom; else if (r.top < top) s.scrollTop -= top - r.top;
+}
+function openSheet(id){ const s = $(id); s.hidden = false; s.scrollTop = 0; document.body.classList.add('locked'); fitSheets(); }
+function closeSheet(id){ const s = $(id); s.hidden = true; s.style.top = s.style.height = s.style.bottom = '';
+  if (!document.querySelector('.sheet:not([hidden])')) document.body.classList.remove('locked'); }
+
+function chipsHTML(items, selected){
+  return items.map(it => `<span class="chip${selected.includes(it.value) ? ' on' : ''}" data-value="${esc(it.value)}">${it.dot ? `<span class="dot" style="background:${it.dot}"></span>` : ''}${esc(it.label)}</span>`).join('');
+}
+function readChips(container){ return [...container.querySelectorAll('.chip.on')].map(c => c.dataset.value); }
+
+/* ===== Mitglieder ===== */
+function renderMembers(){
+  const list = $('membersList');
+  if (!state.members.length){ list.innerHTML = '<div class="empty">Noch keine Mitglieder.<br>Mit + eine Person erfassen.</div>'; return; }
+  const sorted = [...state.members].sort((a, b) => (a.archived - b.archived) || a.name.localeCompare(b.name, 'de'));
+  list.innerHTML = sorted.map(m => {
+    const n = state.games.filter(g => g.players.some(p => p.memberId === m.id)).length;
+    const w = state.games.filter(g => g.winnerId === m.id).length;
+    const c = colorById(m.color);
+    const grps = state.groups.filter(g => g.memberIds.includes(m.id)).map(g => g.name).join(', ');
+    return `<div class="card tap" data-id="${m.id}"><div class="row between">
+      <div class="row">${c ? `<span class="dot" style="background:${c.hex}"></span>` : ''}<b>${esc(m.name)}</b>${m.archived ? '<span class="badge">archiviert</span>' : ''}</div>
+      <span class="muted">${n} Partien · ${w} Siege</span></div>
+      ${grps ? `<div class="muted small">${esc(grps)}</div>` : ''}</div>`;
+  }).join('');
+}
+let editMemberId = null;
+function openMember(id){
+  editMemberId = id || null;
+  const m = id ? memberById(id) : createMember();
+  $('memberSheetTitle').textContent = id ? 'Mitglied bearbeiten' : 'Neues Mitglied';
+  $('memberName').value = m.name;
+  $('memberArchived').checked = !!m.archived;
+  $('memberColorChips').innerHTML = chipsHTML(COLORS.map(c => ({ value: c.id, label: c.name, dot: c.hex })), m.color ? [m.color] : []);
+  $('memberDelete').hidden = !id;
+  openSheet('sheetMember');
+}
+async function saveMember(){
+  const name = $('memberName').value.trim();
+  if (!name){ alert('Bitte einen Namen eingeben.'); return; }
+  if (state.members.some(m => m.name.toLowerCase() === name.toLowerCase() && m.id !== editMemberId)){ alert('Diesen Namen gibt es bereits.'); return; }
+  const color = readChips($('memberColorChips'))[0] || '';
+  if (editMemberId){ Object.assign(memberById(editMemberId), { name, color, archived: $('memberArchived').checked }); }
+  else state.members.push(Object.assign(createMember(), { id: uid(), name, color, archived: $('memberArchived').checked, created: new Date().toISOString() }));
+  await save('members'); closeSheet('sheetMember'); render();
+}
+async function deleteMember(){
+  const id = editMemberId;
+  const n = state.games.filter(g => g.players.some(p => p.memberId === id)).length;
+  if (n){ alert(`Dieses Mitglied kommt in ${n} Partie(n) vor und kann nicht gelöscht werden. Stattdessen «Archiviert» setzen.`); return; }
+  if (!confirm('Mitglied wirklich löschen?')) return;
+  state.members = state.members.filter(m => m.id !== id);
+  state.groups.forEach(g => { g.memberIds = g.memberIds.filter(x => x !== id); });
+  await save('members', 'groups'); closeSheet('sheetMember'); render();
+}
+
+/* ===== Gruppen ===== */
+function renderGroups(){
+  const list = $('groupsList');
+  if (!state.groups.length){ list.innerHTML = '<div class="empty">Noch keine Gruppen.<br>Mit + eine Spielrunde anlegen.</div>'; return; }
+  list.innerHTML = [...state.groups].sort((a, b) => a.name.localeCompare(b.name, 'de')).map(g => {
+    const games = state.games.filter(x => x.groupId === g.id);
+    const last = games.map(x => x.date).sort().pop();
+    return `<div class="card tap" data-id="${g.id}"><div class="row between"><b>${esc(g.name)}</b><span class="muted">${games.length} Partien</span></div>
+      <div class="muted small">${esc(g.memberIds.map(memberName).join(', ') || 'keine Mitglieder')}</div>
+      <div class="muted small">${g.vpTarget} SP${g.expansions.length ? ' · ' + esc(g.expansions.join(', ')) : ' · Grundspiel'}${last ? ' · zuletzt ' + fmtDate(last) : ''}</div></div>`;
+  }).join('');
+}
+let editGroupId = null;
+function openGroup(id){
+  editGroupId = id || null;
+  const g = id ? groupById(id) : createGroup();
+  $('groupSheetTitle').textContent = id ? 'Gruppe bearbeiten' : 'Neue Gruppe';
+  $('groupName').value = g.name;
+  $('groupVp').value = g.vpTarget;
+  const members = state.members.filter(m => !m.archived || g.memberIds.includes(m.id)).sort((a, b) => a.name.localeCompare(b.name, 'de'));
+  $('groupMemberChips').innerHTML = chipsHTML(members.map(m => ({ value: m.id, label: m.name, dot: (colorById(m.color) || {}).hex })), g.memberIds);
+  $('groupNoMembers').hidden = members.length > 0;
+  $('groupExpChips').innerHTML = chipsHTML(EXPANSIONS.map(e => ({ value: e, label: e })), g.expansions);
+  $('groupDelete').hidden = !id;
+  openSheet('sheetGroup');
+}
+async function saveGroup(){
+  const name = $('groupName').value.trim();
+  if (!name){ alert('Bitte einen Namen eingeben.'); return; }
+  const data = { name, memberIds: readChips($('groupMemberChips')), vpTarget: parseIntSafe($('groupVp').value) || 10, expansions: readChips($('groupExpChips')) };
+  if (editGroupId) Object.assign(groupById(editGroupId), data);
+  else state.groups.push(Object.assign(createGroup(), data, { id: uid(), created: new Date().toISOString() }));
+  await save('groups'); closeSheet('sheetGroup'); render();
+}
+async function deleteGroup(){
+  const n = state.games.filter(g => g.groupId === editGroupId).length;
+  if (n){ alert(`Zu dieser Gruppe gehören ${n} Partie(n). Zuerst die Partien löschen oder einer anderen Gruppe zuweisen.`); return; }
+  if (!confirm('Gruppe wirklich löschen?')) return;
+  state.groups = state.groups.filter(g => g.id !== editGroupId);
+  await save('groups'); closeSheet('sheetGroup'); render();
+}
+
+/* ===== Partien ===== */
+function fillGroupSelect(sel, value, withAll, allLabel){
+  const opts = (withAll ? [`<option value="">${allLabel || 'Alle Gruppen'}</option>`] : [])
+    .concat([...state.groups].sort((a, b) => a.name.localeCompare(b.name, 'de')).map(g => `<option value="${g.id}">${esc(g.name)}</option>`));
+  if (!withAll && !state.groups.length) opts.push('<option value="">(ohne Gruppe)</option>');
+  sel.innerHTML = opts.join('');
+  sel.value = value || '';
+  if (sel.selectedIndex < 0) sel.selectedIndex = 0;
+}
+function variantLabel(g){ return g.expansions.length ? g.expansions.join(', ') : 'Grundspiel'; }
+function sortedPlayers(g){ return [...g.players].sort((a, b) => (b.points || 0) - (a.points || 0)); }
+
+function renderGames(){
+  fillGroupSelect($('gamesGroupFilter'), $('gamesGroupFilter').value, true);
+  const f = $('gamesGroupFilter').value;
+  const games = state.games.filter(g => !f || g.groupId === f).sort((a, b) => (b.date + b.created).localeCompare(a.date + a.created));
+  // Backup-Erinnerung
+  const lb = state.settings.lastBackup;
+  const days = lb ? (Date.now() - new Date(lb).getTime()) / 864e5 : Infinity;
+  const banner = $('backupBanner');
+  banner.hidden = !(state.games.length >= 3 && days > 30);
+  banner.innerHTML = lb ? `Letztes Backup vor ${Math.floor(days)} Tagen. Unter «Mehr» ein neues erstellen.` : 'Noch kein Backup erstellt. Unter «Mehr» sichern.';
+  const list = $('gamesList');
+  if (!state.members.length){ list.innerHTML = '<div class="empty">Willkommen!<br>Zuerst unter «Mitglieder» die Spieler erfassen, dann eine Gruppe anlegen.</div>'; return; }
+  if (!games.length){ list.innerHTML = '<div class="empty">Noch keine Partien.<br>Mit + die erste Partie erfassen.</div>'; return; }
+  list.innerHTML = games.map(g => {
+    const grp = groupById(g.groupId);
+    const ps = sortedPlayers(g).map(p => {
+      const c = colorById(p.color);
+      const tags = (p.memberId === g.longestRoadId ? ' 🛤️' : '') + (p.memberId === g.largestArmyId ? ' ⚔️' : '');
+      return `<span class="${p.memberId === g.winnerId ? 'winner-line' : ''}">${c ? `<span class="dot" style="background:${c.hex};width:10px;height:10px"></span> ` : ''}${esc(memberName(p.memberId))} ${p.points != null ? p.points : '–'}${tags}${p.memberId === g.winnerId ? ' 🏆' : ''}</span>`;
+    }).join(' · ');
+    return `<div class="card tap" data-id="${g.id}">
+      <div class="row between"><b>${fmtDate(g.date)}</b><span class="muted small">${esc(grp ? grp.name : '')}</span></div>
+      <div class="small" style="margin-top:4px">${ps}</div>
+      <div class="muted small">${esc(variantLabel(g))} · ${g.vpTarget} SP${g.durationMin ? ' · ' + g.durationMin + ' min' : ''}</div></div>`;
+  }).join('');
+}
+
+let editGameId = null;
+let draft = null;            // Arbeitskopie der Partie im Formular
+let winnerManual = false;
+
+function openGame(id){
+  if (!state.members.length){ alert('Zuerst Mitglieder erfassen.'); showPage('members'); return; }
+  editGameId = id || null;
+  if (id){ draft = JSON.parse(JSON.stringify(state.games.find(g => g.id === id))); winnerManual = true; }
+  else {
+    draft = createGame();
+    draft.date = todayISO();
+    const lastGame = [...state.games].sort((a, b) => (b.date + b.created).localeCompare(a.date + a.created))[0];
+    const filterGrp = $('gamesGroupFilter').value;
+    const grp = groupById(filterGrp) || (lastGame && groupById(lastGame.groupId)) || state.groups[0];
+    if (grp) applyGroupDefaults(grp);
+    winnerManual = false;
+  }
+  $('gameSheetTitle').textContent = id ? 'Partie bearbeiten' : 'Neue Partie';
+  $('gameDate').value = draft.date;
+  fillGroupSelect($('gameGroup'), draft.groupId, false);
+  $('gameVp').value = draft.vpTarget;
+  $('gameDuration').value = draft.durationMin || '';
+  $('gameNotes').value = draft.notes;
+  $('gameDelete').hidden = !id;
+  renderGameForm();
+  openSheet('sheetGame');
+}
+function applyGroupDefaults(grp){
+  draft.groupId = grp.id;
+  draft.vpTarget = grp.vpTarget || 10;
+  draft.expansions = [...grp.expansions];
+  draft.players = [];
+  grp.memberIds.forEach(mid => { const m = memberById(mid); if (m && !m.archived) addPlayer(mid); });
+}
+function addPlayer(mid){
+  const used = draft.players.map(p => p.color);
+  const m = memberById(mid);
+  let color = m && m.color && !used.includes(m.color) ? m.color : '';
+  if (!color){ const free = COLORS.find(c => !used.includes(c.id)); color = free ? free.id : ''; }
+  draft.players.push(Object.assign(createPlayer(), { memberId: mid, color }));
+}
+function renderGameForm(){
+  $('gameExpChips').innerHTML = chipsHTML(EXPANSIONS.map(e => ({ value: e, label: e })), draft.expansions);
+  // Teilnehmer-Auswahl: Gruppenmitglieder zuerst, dann übrige aktive
+  const grp = groupById(draft.groupId);
+  const inGroup = grp ? grp.memberIds : [];
+  const selected = draft.players.map(p => p.memberId);
+  const pool = state.members.filter(m => !m.archived || selected.includes(m.id))
+    .sort((a, b) => (inGroup.includes(b.id) - inGroup.includes(a.id)) || a.name.localeCompare(b.name, 'de'));
+  $('gamePickChips').innerHTML = chipsHTML(pool.map(m => ({ value: m.id, label: m.name + (grp && !inGroup.includes(m.id) ? ' (Gast)' : '') })), selected);
+  // Spielerzeilen
+  const n = draft.players.length;
+  $('gamePlayers').innerHTML = n ? draft.players.map((p, i) => `
+    <div class="pl" data-i="${i}">
+      <div class="pl-grid">
+        <span class="seatno">${i + 1}</span>
+        <span class="name">${esc(memberName(p.memberId))}</span>
+        <input type="text" class="pts" inputmode="numeric" maxlength="2" placeholder="Punkte" data-f="points" value="${p.points != null ? p.points : ''}">
+      </div>
+      <div class="pl-sub">
+        <select data-f="color">${'<option value="">Farbe …</option>' + COLORS.map(c => `<option value="${c.id}"${c.id === p.color ? ' selected' : ''}>${c.name}</option>`).join('')}</select>
+        <div class="row" style="justify-content:flex-end">
+          <button type="button" class="seatbtn" data-move="-1"${i === 0 ? ' disabled' : ''} aria-label="nach oben">↑</button>
+          <button type="button" class="seatbtn" data-move="1"${i === n - 1 ? ' disabled' : ''} aria-label="nach unten">↓</button>
+        </div>
+      </div>
+    </div>`).join('') : '<div class="muted small">Keine Teilnehmer ausgewählt.</div>';
+  renderGameSelects();
+}
+function renderGameSelects(){
+  const opts = (none) => `<option value="">${none}</option>` + draft.players.map(p => `<option value="${p.memberId}">${esc(memberName(p.memberId))}</option>`).join('');
+  $('gameLR').innerHTML = opts('niemand'); $('gameLR').value = draft.longestRoadId || '';
+  $('gameLA').innerHTML = opts('niemand'); $('gameLA').value = draft.largestArmyId || '';
+  if (!draft.players.some(p => p.memberId === draft.winnerId)) { draft.winnerId = ''; winnerManual = false; }
+  if (!winnerManual) draft.winnerId = autoWinner();
+  $('gameWinner').innerHTML = opts('– noch offen –'); $('gameWinner').value = draft.winnerId || '';
+  updateWinnerHint();
+}
+function autoWinner(){
+  const withPts = draft.players.filter(p => p.points != null);
+  if (!withPts.length) return '';
+  const max = Math.max(...withPts.map(p => p.points));
+  const top = withPts.filter(p => p.points === max);
+  return top.length === 1 ? top[0].memberId : '';
+}
+function updateWinnerHint(){
+  const withPts = draft.players.filter(p => p.points != null);
+  let hint = '';
+  if (withPts.length){
+    const max = Math.max(...withPts.map(p => p.points));
+    const top = withPts.filter(p => p.points === max);
+    if (top.length > 1 && !draft.winnerId) hint = 'Punktgleichstand – bitte Sieger wählen.';
+    else if (draft.winnerId && max < draft.vpTarget) hint = `Hinweis: Höchste Punktzahl (${max}) liegt unter dem Ziel (${draft.vpTarget}).`;
+  }
+  $('gameWinnerHint').textContent = hint;
+}
+async function saveGame(){
+  draft.date = $('gameDate').value || todayISO();
+  draft.groupId = $('gameGroup').value;
+  draft.vpTarget = parseIntSafe($('gameVp').value) || 10;
+  draft.durationMin = parseIntSafe($('gameDuration').value);
+  draft.notes = $('gameNotes').value.trim();
+  draft.longestRoadId = $('gameLR').value; draft.largestArmyId = $('gameLA').value;
+  draft.winnerId = $('gameWinner').value;
+  if (draft.players.length < 2){ alert('Bitte mindestens 2 Teilnehmer auswählen.'); return; }
+  if (draft.players.some(p => p.points == null)){ alert('Bitte für alle Teilnehmer die Punkte eintragen.'); return; }
+  if (!draft.winnerId){ alert('Bitte den Sieger wählen.'); return; }
+  const colors = draft.players.map(p => p.color).filter(Boolean);
+  if (new Set(colors).size !== colors.length){ if (!confirm('Eine Farbe ist doppelt vergeben. Trotzdem sichern?')) return; }
+  draft.updated = new Date().toISOString();
+  if (editGameId){ const i = state.games.findIndex(g => g.id === editGameId); state.games[i] = draft; }
+  else { draft.id = uid(); draft.created = draft.updated; state.games.push(draft); }
+  await save('games'); closeSheet('sheetGame'); render();
+}
+async function deleteGame(){
+  if (!confirm('Partie wirklich löschen?')) return;
+  state.games = state.games.filter(g => g.id !== editGameId);
+  await save('games'); closeSheet('sheetGame'); render();
+}
+
+/* ===== Statistik ===== */
+let statsMode = 'group';
+let preparedImage = null;
+
+function statsGames(){
+  const gid = $('statsGroup').value, year = $('statsYear').value, variant = $('statsVariant').value;
+  return state.games.filter(g => (!gid || g.groupId === gid) && (!year || g.date.startsWith(year)) &&
+    (!variant || (variant === '__base' ? !g.expansions.length : g.expansions.includes(variant))))
+    .sort((a, b) => (a.date + a.created).localeCompare(b.date + b.created));
+}
+function fillStatsFilters(){
+  fillGroupSelect($('statsGroup'), $('statsGroup').value, true);
+  const years = [...new Set(state.games.map(g => g.date.slice(0, 4)))].sort().reverse();
+  const yv = $('statsYear').value;
+  $('statsYear').innerHTML = '<option value="">Alle Jahre</option>' + years.map(y => `<option>${y}</option>`).join('');
+  $('statsYear').value = years.includes(yv) ? yv : '';
+  const vv = $('statsVariant').value;
+  $('statsVariant').innerHTML = '<option value="">Alle Varianten</option><option value="__base">Nur Grundspiel</option>' + EXPANSIONS.map(e => `<option value="${esc(e)}">mit ${esc(e)}</option>`).join('');
+  $('statsVariant').value = vv;
+  if ($('statsVariant').selectedIndex < 0) $('statsVariant').value = '';
+  const mv = $('statsMember').value;
+  const members = [...state.members].sort((a, b) => a.name.localeCompare(b.name, 'de'));
+  $('statsMember').innerHTML = members.map(m => `<option value="${m.id}">${esc(m.name)}</option>`).join('');
+  $('statsMember').value = mv; if ($('statsMember').selectedIndex < 0) $('statsMember').selectedIndex = 0;
+  $('statsMember').hidden = statsMode !== 'member';
+}
+
+function memberStats(mid, games){
+  const s = { played: 0, wins: 0, pts: 0, deficit: 0, lr: 0, la: 0, seats: {}, colors: {}, bestStreak: 0, curStreak: 0, h2h: {}, results: [] };
+  let streak = 0;
+  games.forEach(g => {
+    const idx = g.players.findIndex(p => p.memberId === mid);
+    if (idx < 0) return;
+    const me = g.players[idx];
+    const win = g.winnerId === mid;
+    const winnerPts = (g.players.find(p => p.memberId === g.winnerId) || {}).points || 0;
+    s.played++; if (win) s.wins++;
+    s.pts += me.points || 0; s.deficit += Math.max(0, winnerPts - (me.points || 0));
+    if (g.longestRoadId === mid) s.lr++;
+    if (g.largestArmyId === mid) s.la++;
+    const seat = idx + 1;
+    s.seats[seat] = s.seats[seat] || { n: 0, w: 0 }; s.seats[seat].n++; if (win) s.seats[seat].w++;
+    if (me.color){ s.colors[me.color] = s.colors[me.color] || { n: 0, w: 0 }; s.colors[me.color].n++; if (win) s.colors[me.color].w++; }
+    streak = win ? streak + 1 : 0; s.bestStreak = Math.max(s.bestStreak, streak);
+    g.players.forEach(o => {
+      if (o.memberId === mid) return;
+      const h = s.h2h[o.memberId] = s.h2h[o.memberId] || { n: 0, ahead: 0, behind: 0 };
+      h.n++;
+      const myRank = win ? Infinity : (me.points || 0), oRank = g.winnerId === o.memberId ? Infinity : (o.points || 0);
+      if (myRank > oRank) h.ahead++; else if (myRank < oRank) h.behind++;
+    });
+    s.results.push({ date: g.date, win, points: me.points });
+  });
+  s.curStreak = streak;
+  return s;
+}
+
+function groupStats(games){
+  const ids = [...new Set(games.flatMap(g => g.players.map(p => p.memberId)))];
+  const rows = ids.map(id => { const s = memberStats(id, games); return { id, name: memberName(id), played: s.played, wins: s.wins,
+    rate: s.played ? s.wins / s.played : 0, avg: s.played ? s.pts / s.played : 0, lr: s.lr, la: s.la }; })
+    .sort((a, b) => (b.rate - a.rate) || (b.wins - a.wins) || (b.avg - a.avg));
+  const withDur = games.filter(g => g.durationMin);
+  const startWins = games.filter(g => g.players[0] && g.players[0].memberId === g.winnerId).length;
+  const expected = games.reduce((t, g) => t + 1 / Math.max(1, g.players.length), 0);
+  const margins = games.map(g => {
+    const pts = g.players.map(p => p.points || 0).sort((a, b) => b - a);
+    return { g, margin: (pts[0] || 0) - (pts[1] || 0) };
+  }).sort((a, b) => a.margin - b.margin || b.g.date.localeCompare(a.g.date));
+  const lrWin = games.filter(g => g.longestRoadId && g.longestRoadId === g.winnerId).length;
+  const laWin = games.filter(g => g.largestArmyId && g.largestArmyId === g.winnerId).length;
+  return { rows, total: games.length, avgDur: withDur.length ? withDur.reduce((t, g) => t + g.durationMin, 0) / withDur.length : NaN,
+    startWins, expected, margins, lrWin, laWin,
+    lrGames: games.filter(g => g.longestRoadId).length, laGames: games.filter(g => g.largestArmyId).length };
+}
+
+function kpi(v, l){ return `<div class="kpi"><b>${v}</b><span>${l}</span></div>`; }
+function rateBar(rate){ return `<div class="barwrap"><div class="bar" style="width:${Math.round(rate * 100)}%"></div></div>`; }
+
+function cumulativeChart(games, rows){
+  const top = rows.slice(0, 8);
+  if (games.length < 2 || !top.length) return '';
+  const W = 340, H = 180, P = { l: 26, r: 8, t: 8, b: 22 };
+  const series = top.map((r, i) => { let c = 0; const pts = [[0, 0]]; games.forEach((g, gi) => { if (g.winnerId === r.id) c++; pts.push([gi + 1, c]); }); return { r, pts, color: CHART_COLORS[i % CHART_COLORS.length] }; });
+  const maxY = Math.max(1, ...series.map(s => s.pts[s.pts.length - 1][1]));
+  const x = v => P.l + v / games.length * (W - P.l - P.r), y = v => H - P.b - v / maxY * (H - P.t - P.b);
+  const ticks = [...new Set([0, Math.round(maxY / 2), maxY])];
+  let svg = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Siege kumuliert">`;
+  ticks.forEach(t => { svg += `<line x1="${P.l}" x2="${W - P.r}" y1="${y(t)}" y2="${y(t)}" stroke="#E6DDD0"/><text x="${P.l - 5}" y="${y(t) + 4}" font-size="10" text-anchor="end" fill="#7A6E64">${t}</text>`; });
+  svg += `<text x="${W - P.r}" y="${H - 6}" font-size="10" text-anchor="end" fill="#7A6E64">Partie ${games.length}</text><text x="${P.l}" y="${H - 6}" font-size="10" fill="#7A6E64">1</text>`;
+  series.forEach(s => { svg += `<polyline fill="none" stroke="${s.color}" stroke-width="2.2" stroke-linejoin="round" points="${s.pts.map(p => x(p[0]).toFixed(1) + ',' + y(p[1]).toFixed(1)).join(' ')}"/>`; });
+  svg += '</svg>';
+  const legend = '<div class="legend">' + series.map(s => `<span class="row" style="gap:4px"><span class="dot" style="background:${s.color};border:0"></span>${esc(s.r.name)}</span>`).join('') + '</div>';
+  return `<div class="card"><h3 style="margin-top:0">Siege im Verlauf</h3>${svg}${legend}</div>`;
+}
+
+function renderStats(){
+  fillStatsFilters();
+  document.querySelectorAll('#statsMode button').forEach(b => b.classList.toggle('on', b.dataset.mode === statsMode));
+  const games = statsGames();
+  const out = $('statsContent');
+  preparedImage = null;
+  if (!games.length){ out.innerHTML = '<div class="empty">Keine Partien für diese Auswahl.</div>'; return; }
+  if (statsMode === 'group') renderGroupStats(games, out); else renderMemberStats(games, out);
+}
+
+function renderGroupStats(games, out){
+  const s = groupStats(games);
+  let h = `<div class="kpis">${kpi(s.total, 'Partien')}${kpi(s.rows.length, 'Spieler')}${kpi(isFinite(s.avgDur) ? Math.round(s.avgDur) + ' min' : '–', 'Ø Dauer')}</div>`;
+  h += `<div class="card"><div class="row between"><h3 style="margin:0">Rangliste</h3><button class="btn inline" id="btnShareRanking">Als Bild teilen</button></div>
+    <table><thead><tr><th>#</th><th>Name</th><th class="num">Part.</th><th class="num">Siege</th><th style="width:28%">Quote</th><th class="num">Ø SP</th></tr></thead><tbody>`;
+  s.rows.forEach((r, i) => { h += `<tr><td>${i + 1}</td><td>${esc(r.name)}${i === 0 ? ' 🏆' : ''}</td><td class="num">${r.played}</td><td class="num">${r.wins}</td>
+    <td><div class="row" style="gap:6px"><div style="flex:1">${rateBar(r.rate)}</div><span class="small">${fmtPct(r.rate)}</span></div></td><td class="num">${fmtNum(r.avg)}</td></tr>`; });
+  h += '</tbody></table><div class="muted small" style="margin-top:6px">Sortiert nach Siegquote. Bei wenigen Partien ist die Quote wenig aussagekräftig.</div></div>';
+  h += cumulativeChart(games, s.rows);
+  h += `<div class="card"><h3 style="margin-top:0">Startspieler</h3>
+    <div>Der Startspieler hat <b>${s.startWins}</b> von ${s.total} Partien gewonnen (${fmtPct(s.startWins / s.total)}).</div>
+    <div class="muted small">Bei zufälliger Verteilung wären ca. ${fmtNum(s.expected, 1)} Siege (${fmtPct(s.expected / s.total)}) zu erwarten.</div></div>`;
+  h += `<div class="card"><h3 style="margin-top:0">Sonderkarten und Sieg</h3><table><tbody>
+    <tr><td>🛤️ Längste Handelsstrasse → Sieg</td><td class="num">${s.lrGames ? s.lrWin + ' / ' + s.lrGames + ' (' + fmtPct(s.lrWin / s.lrGames) + ')' : '–'}</td></tr>
+    <tr><td>⚔️ Grösste Rittermacht → Sieg</td><td class="num">${s.laGames ? s.laWin + ' / ' + s.laGames + ' (' + fmtPct(s.laWin / s.laGames) + ')' : '–'}</td></tr>
+    </tbody></table></div>`;
+  h += `<div class="card"><h3 style="margin-top:0">Knappste Partien</h3><table><tbody>${s.margins.slice(0, 3).map(m =>
+    `<tr><td>${fmtDate(m.g.date)}</td><td>${esc(memberName(m.g.winnerId))}</td><td class="num">${m.margin === 0 ? 'punktgleich' : m.margin + ' SP Vorsprung'}</td></tr>`).join('')}</tbody></table></div>`;
+  out.innerHTML = h;
+  prepareRankingImage(s);
+}
+
+function renderMemberStats(games, out){
+  const mid = $('statsMember').value;
+  const m = memberById(mid);
+  if (!m){ out.innerHTML = '<div class="empty">Kein Mitglied ausgewählt.</div>'; return; }
+  const s = memberStats(mid, games);
+  if (!s.played){ out.innerHTML = `<div class="empty">${esc(m.name)} hat in dieser Auswahl noch nicht gespielt.</div>`; return; }
+  let h = `<div class="kpis">${kpi(s.played, 'Partien')}${kpi(s.wins, 'Siege')}${kpi(fmtPct(s.wins / s.played), 'Siegquote')}
+    ${kpi(fmtNum(s.pts / s.played), 'Ø Punkte')}${kpi(fmtNum(s.deficit / s.played), 'Ø Rückstand')}${kpi(s.bestStreak, 'Beste Serie')}</div>`;
+  const last = s.results.slice(-10);
+  h += `<div class="card"><h3 style="margin-top:0">Letzte ${last.length} Partien</h3><div style="font-size:20px;letter-spacing:2px">${last.map(r => r.win ? '🏆' : '·').join('')}</div>
+    <div class="muted small">Aktuelle Siegesserie: ${s.curStreak}</div></div>`;
+  h += `<div class="card"><h3 style="margin-top:0">Nach Startposition</h3><table><thead><tr><th>Platz</th><th class="num">Part.</th><th class="num">Siege</th><th style="width:40%">Quote</th></tr></thead><tbody>${
+    Object.keys(s.seats).sort((a, b) => a - b).map(k => { const v = s.seats[k]; return `<tr><td>${k}${k === '1' ? ' (Start)' : ''}</td><td class="num">${v.n}</td><td class="num">${v.w}</td><td><div class="row" style="gap:6px"><div style="flex:1">${rateBar(v.w / v.n)}</div><span class="small">${fmtPct(v.w / v.n)}</span></div></td></tr>`; }).join('')}</tbody></table></div>`;
+  const colKeys = Object.keys(s.colors);
+  if (colKeys.length) h += `<div class="card"><h3 style="margin-top:0">Nach Spielfarbe</h3><table><thead><tr><th>Farbe</th><th class="num">Part.</th><th class="num">Siege</th><th class="num">Quote</th></tr></thead><tbody>${
+    colKeys.sort((a, b) => s.colors[b].n - s.colors[a].n).map(k => { const c = colorById(k) || { name: k, hex: '#ccc' }, v = s.colors[k]; return `<tr><td><span class="row" style="gap:6px"><span class="dot" style="background:${c.hex}"></span>${c.name}</span></td><td class="num">${v.n}</td><td class="num">${v.w}</td><td class="num">${fmtPct(v.w / v.n)}</td></tr>`; }).join('')}</tbody></table></div>`;
+  const h2h = Object.entries(s.h2h).sort((a, b) => b[1].n - a[1].n);
+  if (h2h.length) h += `<div class="card"><h3 style="margin-top:0">Kopf an Kopf</h3><table><thead><tr><th>Gegen</th><th class="num">Part.</th><th class="num">vorne</th><th class="num">hinten</th></tr></thead><tbody>${
+    h2h.map(([id, v]) => `<tr><td>${esc(memberName(id))}</td><td class="num">${v.n}</td><td class="num">${v.ahead}</td><td class="num">${v.behind}</td></tr>`).join('')}</tbody></table>
+    <div class="muted small" style="margin-top:6px">«vorne» = Partie gewonnen oder mehr Punkte als die Person.</div></div>`;
+  h += `<div class="card"><h3 style="margin-top:0">Sonderkarten</h3><table><tbody>
+    <tr><td>🛤️ Längste Handelsstrasse</td><td class="num">${s.lr}× (${fmtPct(s.lr / s.played)})</td></tr>
+    <tr><td>⚔️ Grösste Rittermacht</td><td class="num">${s.la}× (${fmtPct(s.la / s.played)})</td></tr></tbody></table></div>`;
+  out.innerHTML = h;
+}
+
+/* Rangliste als Bild (vorab erzeugt, damit Teilen synchron im Tipp läuft) */
+function prepareRankingImage(s){
+  const rows = s.rows.slice(0, 12);
+  const scale = 2, W = 600, rowH = 40, H = 150 + rows.length * rowH + 40;
+  const cv = document.createElement('canvas'); cv.width = W * scale; cv.height = H * scale;
+  const c = cv.getContext('2d'); c.scale(scale, scale);
+  const font = (w, sz) => `${w} ${sz}px 'Segoe UI', system-ui, -apple-system, sans-serif`;
+  c.fillStyle = '#F7F3EC'; c.fillRect(0, 0, W, H);
+  c.fillStyle = '#B5652D'; c.fillRect(0, 0, W, 70);
+  c.fillStyle = '#fff'; c.font = font(700, 26); c.fillText('Siedlerbuch – Rangliste', 24, 44);
+  const grp = groupById($('statsGroup').value);
+  const parts = [grp ? grp.name : 'Alle Gruppen', $('statsYear').value || 'alle Jahre', $('statsVariant').selectedOptions[0] ? $('statsVariant').selectedOptions[0].text : ''];
+  c.fillStyle = '#2B2420'; c.font = font(400, 16); c.fillText(parts.join(' · ') + ` · ${s.total} Partien`, 24, 100);
+  c.fillStyle = '#7A6E64'; c.font = font(600, 13);
+  const cols = [24, 60, 330, 410, 490];
+  ['#', 'Name', 'Partien', 'Siege', 'Quote'].forEach((t, i) => c.fillText(t, cols[i], 135));
+  rows.forEach((r, i) => {
+    const y = 150 + i * rowH;
+    if (i % 2 === 0){ c.fillStyle = '#FFFFFF'; c.fillRect(16, y, W - 32, rowH); }
+    c.fillStyle = '#2B2420'; c.font = font(i === 0 ? 700 : 400, 17);
+    c.fillText(String(i + 1), cols[0], y + 26); c.fillText(r.name + (i === 0 ? '  🏆' : ''), cols[1], y + 26);
+    c.fillText(String(r.played), cols[2], y + 26); c.fillText(String(r.wins), cols[3], y + 26); c.fillText(fmtPct(r.rate), cols[4], y + 26);
+  });
+  c.fillStyle = '#7A6E64'; c.font = font(400, 12); c.fillText('Stand ' + fmtDate(todayISO()), 24, H - 16);
+  cv.toBlob(b => { if (b) preparedImage = new File([b], 'siedlerbuch-rangliste.png', { type: 'image/png' }); }, 'image/png');
+}
+
+/* ===== Export / Backup ===== */
+let preparedBackup = null, preparedCsv = null;
+function backupObject(){
+  return { app: APP_ID, version: BACKUP_VERSION, exported: new Date().toISOString(),
+    data: { members: state.members, groups: state.groups, games: state.games, settings: state.settings } };
+}
+function prepareExports(){
+  const stamp = todayISO();
+  preparedBackup = new File([JSON.stringify(backupObject(), null, 1)], `siedlerbuch-backup-${stamp}.json`, { type: 'application/json' });
+  const head = ['Datum', 'Gruppe', 'Variante', 'Ziel-SP', 'Dauer (min)', 'Startposition', 'Spieler', 'Farbe', 'Punkte', 'Sieger', 'Längste Handelsstrasse', 'Grösste Rittermacht', 'Notiz'];
+  const q = v => { const s = String(v == null ? '' : v); return /[;"\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  const lines = [head.join(';')];
+  [...state.games].sort((a, b) => a.date.localeCompare(b.date)).forEach(g => g.players.forEach((p, i) => {
+    const grp = groupById(g.groupId);
+    lines.push([fmtDate(g.date), grp ? grp.name : '', variantLabel(g), g.vpTarget, g.durationMin || '', i + 1, memberName(p.memberId),
+      (colorById(p.color) || {}).name || '', p.points, g.winnerId === p.memberId ? 'ja' : '', g.longestRoadId === p.memberId ? 'ja' : '',
+      g.largestArmyId === p.memberId ? 'ja' : '', i === 0 ? g.notes : ''].map(q).join(';'));
+  }));
+  preparedCsv = new File(['﻿' + lines.join('\r\n')], `siedlerbuch-partien-${stamp}.csv`, { type: 'text/csv' });
+}
+function shareOrDownload(file){
+  if (!file) return Promise.resolve(false);
+  if (navigator.canShare && navigator.canShare({ files: [file] })){
+    return navigator.share({ files: [file] }).then(() => true).catch(e => {
+      if (e && e.name === 'AbortError') return false;
+      if (e && e.name === 'NotAllowedError'){ if (confirm('Datei ist bereit. Jetzt teilen?')) return navigator.share({ files: [file] }).then(() => true).catch(() => false); return false; }
+      download(file); return true;
+    });
+  }
+  download(file); return Promise.resolve(true);
+}
+function download(file){
+  const url = URL.createObjectURL(file); const a = document.createElement('a');
+  a.href = url; a.download = file.name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+function renderMore(){
+  const lb = state.settings.lastBackup;
+  $('lastBackupInfo').textContent = lb ? 'Letztes Backup: ' + new Date(lb).toLocaleString('de-CH', { dateStyle: 'medium', timeStyle: 'short' }) : 'Noch kein Backup erstellt.';
+  $('aboutInfo').textContent = `Siedlerbuch – private Statistik für Siedler-Spielabende. Offline, ohne Login. ${state.members.length} Mitglieder, ${state.groups.length} Gruppen, ${state.games.length} Partien. ${$('versionTag').textContent}`;
+}
+async function doExport(){
+  const ok = await shareOrDownload(preparedBackup);
+  if (ok){ state.settings.lastBackup = new Date().toISOString(); await save('settings'); renderMore(); }
+}
+async function doImport(file){
+  let obj;
+  try { obj = JSON.parse(await file.text()); } catch (e){ alert('Die Datei ist kein gültiges Backup (JSON-Fehler).'); return; }
+  if (!obj || obj.app !== APP_ID || !obj.data){ alert('Diese Datei ist kein Siedlerbuch-Backup.'); return; }
+  if ((obj.version || 0) > BACKUP_VERSION){ alert('Dieses Backup stammt aus einer neueren App-Version. Bitte zuerst die App aktualisieren.'); return; }
+  const d = obj.data;
+  const count = k => Array.isArray(d[k]) ? d[k].length : 0;
+  const valid = k => Array.isArray(d[k]) ? d[k].filter(x => x && x.id).length : 0;
+  const skipped = ['members', 'groups', 'games'].reduce((t, k) => t + count(k) - valid(k), 0);
+  const msg = `Backup vom ${obj.exported ? new Date(obj.exported).toLocaleString('de-CH') : '?'}:\n${valid('members')} Mitglieder, ${valid('groups')} Gruppen, ${valid('games')} Partien` +
+    (skipped ? `\n${skipped} ungültige Einträge werden übersprungen.` : '') + '\n\nAlle aktuellen Daten auf diesem Gerät werden ersetzt. Fortfahren?';
+  if (!confirm(msg)) return;
+  state.members = d.members || []; state.groups = d.groups || []; state.games = d.games || [];
+  state.settings = Object.assign(createSettings(), d.settings || {});
+  normalize();
+  await save('members', 'groups', 'games', 'settings');
+  alert('Backup wiederhergestellt.'); render();
+}
+
+/* ===== Events ===== */
+document.querySelectorAll('nav.tabbar button').forEach(b => b.addEventListener('click', () => showPage(b.dataset.page)));
+$('fab').addEventListener('click', () => {
+  if (currentPage === 'games') openGame(); else if (currentPage === 'groups') openGroup(); else if (currentPage === 'members') openMember();
+  const first = { games: null, groups: 'groupName', members: 'memberName' }[currentPage];
+  if (first) $(first).focus();
+});
+$('gamesList').addEventListener('click', e => { const c = e.target.closest('.card[data-id]'); if (c) openGame(c.dataset.id); });
+$('groupsList').addEventListener('click', e => { const c = e.target.closest('.card[data-id]'); if (c) openGroup(c.dataset.id); });
+$('membersList').addEventListener('click', e => { const c = e.target.closest('.card[data-id]'); if (c) openMember(c.dataset.id); });
+$('gamesGroupFilter').addEventListener('change', renderGames);
+
+// Chips: Mehrfachauswahl, Farbe Einzelauswahl
+function chipToggle(container, single){
+  container.addEventListener('click', e => {
+    const ch = e.target.closest('.chip'); if (!ch) return;
+    if (single){ const was = ch.classList.contains('on'); container.querySelectorAll('.chip').forEach(x => x.classList.remove('on')); if (!was) ch.classList.add('on'); }
+    else ch.classList.toggle('on');
+  });
+}
+chipToggle($('memberColorChips'), true);
+chipToggle($('groupMemberChips'), false);
+chipToggle($('groupExpChips'), false);
+
+$('memberCancel').addEventListener('click', () => closeSheet('sheetMember'));
+$('memberSave').addEventListener('click', saveMember);
+$('memberDelete').addEventListener('click', deleteMember);
+$('groupCancel').addEventListener('click', () => closeSheet('sheetGroup'));
+$('groupSave').addEventListener('click', saveGroup);
+$('groupDelete').addEventListener('click', deleteGroup);
+$('gameCancel').addEventListener('click', () => closeSheet('sheetGame'));
+$('gameSave').addEventListener('click', saveGame);
+$('gameDelete').addEventListener('click', deleteGame);
+
+$('gameGroup').addEventListener('change', () => {
+  const grp = groupById($('gameGroup').value);
+  if (!grp) return;
+  if (editGameId){ draft.groupId = grp.id; }
+  else { applyGroupDefaults(grp); $('gameVp').value = draft.vpTarget; winnerManual = false; }
+  renderGameForm();
+});
+$('gameExpChips').addEventListener('click', e => {
+  const ch = e.target.closest('.chip'); if (!ch) return;
+  ch.classList.toggle('on'); draft.expansions = readChips($('gameExpChips'));
+});
+$('gamePickChips').addEventListener('click', e => {
+  const ch = e.target.closest('.chip'); if (!ch) return;
+  const mid = ch.dataset.value;
+  if (draft.players.some(p => p.memberId === mid)) draft.players = draft.players.filter(p => p.memberId !== mid);
+  else {
+    if (draft.players.length >= 6 && !confirm('Mehr als 6 Teilnehmer? Trotzdem hinzufügen?')) return;
+    addPlayer(mid);
+  }
+  renderGameForm();
+});
+$('gamePlayers').addEventListener('input', e => {
+  const row = e.target.closest('.pl'); if (!row) return;
+  const p = draft.players[+row.dataset.i];
+  if (e.target.dataset.f === 'points'){ p.points = parseIntSafe(e.target.value); if (!winnerManual){ draft.winnerId = autoWinner(); $('gameWinner').value = draft.winnerId; } updateWinnerHint(); }
+});
+$('gamePlayers').addEventListener('change', e => {
+  const row = e.target.closest('.pl'); if (!row) return;
+  if (e.target.dataset.f === 'color') draft.players[+row.dataset.i].color = e.target.value;
+});
+$('gamePlayers').addEventListener('click', e => {
+  const b = e.target.closest('[data-move]'); if (!b) return;
+  const i = +b.closest('.pl').dataset.i, j = i + (+b.dataset.move);
+  if (j < 0 || j >= draft.players.length) return;
+  [draft.players[i], draft.players[j]] = [draft.players[j], draft.players[i]];
+  renderGameForm();
+});
+$('gameLR').addEventListener('change', e => { draft.longestRoadId = e.target.value; });
+$('gameLA').addEventListener('change', e => { draft.largestArmyId = e.target.value; });
+$('gameWinner').addEventListener('change', e => { draft.winnerId = e.target.value; winnerManual = !!e.target.value; updateWinnerHint(); });
+$('gameVp').addEventListener('input', e => { draft.vpTarget = parseIntSafe(e.target.value) || 10; updateWinnerHint(); });
+
+$('statsMode').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; statsMode = b.dataset.mode; renderStats(); });
+['statsGroup', 'statsYear', 'statsVariant', 'statsMember'].forEach(id => $(id).addEventListener('change', renderStats));
+$('statsContent').addEventListener('click', e => {
+  if (e.target.id !== 'btnShareRanking') return;
+  if (!preparedImage){ alert('Bild wird noch vorbereitet – bitte nochmals tippen.'); return; }
+  shareOrDownload(preparedImage);
+});
+
+$('btnExport').addEventListener('click', doExport);
+$('btnCsv').addEventListener('click', () => shareOrDownload(preparedCsv));
+$('btnImport').addEventListener('click', () => { $('importFile').value = ''; $('importFile').click(); });
+$('importFile').addEventListener('change', e => { const f = e.target.files && e.target.files[0]; if (f) doImport(f); });
+
+// Layout-Ereignisse (iOS)
+measureBars();
+window.addEventListener('resize', measureBars);
+window.addEventListener('orientationchange', () => setTimeout(measureBars, 150));
+window.addEventListener('pageshow', measureBars);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') measureBars(); });
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(measureBars);
+document.addEventListener('focusout', e => { if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) setTimeout(fixFixedLayoutAfterKeyboard, 50); });
+if (window.visualViewport){ visualViewport.addEventListener('resize', fitSheets); visualViewport.addEventListener('scroll', fitSheets); }
+document.addEventListener('focusin', () => setTimeout(keepFocusVisible, 50));
+
+/* ===== Start ===== */
+async function showVersion(){
+  try { if (!('caches' in window)) return; const keys = await caches.keys(); const k = keys.find(x => x.startsWith(APP_ID + '-v'));
+    if (k) $('versionTag').textContent = k.replace(APP_ID + '-', ''); } catch (e) {}
+}
+(async function init(){
+  await load();
+  prepareExports();
+  showPage('games');
+  showVersion();
+})();
+window.addEventListener('load', () => {
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then(() => setTimeout(showVersion, 1500)).catch(e => console.warn('SW', e));
+});
+</script>
+</body>
+</html>

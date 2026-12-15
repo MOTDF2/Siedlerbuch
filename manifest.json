@@ -1,0 +1,11 @@
+{
+  "name": "Siedlerbuch", "short_name": "Siedlerbuch", "lang": "de-CH",
+  "description": "Private Statistik für Siedler-Spielabende: Gruppen, Mitglieder, Partien",
+  "start_url": "./", "scope": "./", "display": "standalone", "orientation": "portrait",
+  "background_color": "#F7F3EC", "theme_color": "#B5652D",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
