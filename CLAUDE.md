@@ -24,7 +24,7 @@ PR per REST: `gh api repos/MOTDF2/siedlerbuch/pulls ...`, Merge per `gh api -X P
 - `games`: `[{id, date 'YYYY-MM-DD', groupId, expansions[], vpTarget, durationMin|null,
   players:[{memberId, color, points}], winnerId, longestRoadId, largestArmyId, notes, created, updated}]`
   – Reihenfolge von `players` = Sitzreihenfolge, Index 0 = Startspieler
-- `settings`: `{lastBackup}`
+- `settings`: `{lastBackup, backupReminderDays}` – Erinnerung in Tagen, Standard 90, 0 = aus
 Neue Felder immer optional (`Object.assign(createX(), alt)` in `normalize()`).
 
 ## Backup-Format
@@ -35,16 +35,24 @@ Neue Felder immer optional (`Object.assign(createX(), alt)` in `normalize()`).
 - Spielfarben: Rot, Blau, Weiss, Orange, Grün, Braun.
 - Sieger: automatisch höchste Punktzahl, bei Gleichstand manuell; manuelle Wahl hat Vorrang.
 - Mitglied mit Partien nicht löschbar → archivieren. Gruppe mit Partien nicht löschbar.
-- Gäste: Mitglieder ausserhalb der Gruppe können an einer Partie teilnehmen.
-- Kopf an Kopf: «vorne» = gewonnen oder mehr Punkte (Sieger zählt immer als vorne).
+- Teilnehmer: bei neuer Partie nichts vorausgewählt; nur Gruppenmitglieder, in Sitzreihenfolge antippen (keine Gäste mehr, v3). Alte Partien mit Gästen bleiben gültig.
+- Spielerzeile einzeilig: Platz · Name · Farbknopf (öffnet Farbwahl, belegte Farbe wird getauscht) · Punkte · ↑ ↓.
+- Schlussrang: Sieger = 1, übrige nach Punkten (gleiche Punkte = gleicher Rang).
+- Kopf an Kopf: «vorne» = besserer Schlussrang; in Prozent, grün wenn häufiger vorne, rot wenn häufiger hinten.
 
 ## Statistik
 Filter: Gruppe, Jahr, Variante (alle / nur Grundspiel / mit Erweiterung X).
-Gruppe: Kennzahlen, Rangliste (Siegquote), Verlaufsdiagramm (SVG), Startspielervorteil, Sonderkarten → Sieg, knappste Partien, Rangliste als PNG teilen.
-Mitglied: Kennzahlen, letzte 10, Serien, Startposition, Spielfarbe, Kopf an Kopf, Sonderkarten.
+Gruppe: Kennzahlen, Rangliste (Siegquote), Verlaufsdiagramm (SVG), Startposition → Schlussrang (alle Positionen), Sonderkarten und Sieg, Sonderkarten pro Spieler.
+Mitglied: Kennzahlen (inkl. Ø Rang), Siegesserie (aktuell/beste), Startposition, Kopf an Kopf, Sonderkarten mit Siegen.
+Teilen: beide Ansichten als PNG oder PDF. Statistik wird als «Blöcke» beschrieben (`blocksHTML` für Bildschirm, `drawReport` für Canvas); PDF = eigener Mini-Writer mit JPEG (DCTDecode), vorab erzeugt.
+Partienliste: Spieler auf zwei Zeilen (oben ceil(n/2)). Version nur unter «Mehr».
+
+## Bewusst entfernt (nicht wieder einbauen)
+- v3: Knappste Partien (Gruppe), Statistik nach Spielfarbe (Mitglied), «Letzte Partien»-Leiste, Version in der Kopfzeile, Gäste bei neuen Partien.
 
 ## Icon
 v2 (15.12.2026): rote Siedlung auf Getreide-Hexfeld, blaues Meer. Selbst gezeichnet (Pillow-Skript, Entwürfe im Projektordner `siedlerbuch/icon-entwuerfe/`), kein offizielles Artwork.
 
-## Offene Punkte / Ideen Version 2
+## Offene Punkte / Ideen
+- Gruppenstatistik-Vorschläge (v3 genannt, nicht gebaut): Elo-Wertung, Form der letzten 10 Partien, Saison-/Jahressieger, Nemesis/Lieblingsgegner, Ø Siegerpunkte und Vorsprung, Partien pro Monat, Dauer nach Spieleranzahl, Variantenvergleich.
 - Live-Würfeltracker, Spielabend-Modus, Elo-Wertung, Abzeichen, Foto vom Brett (eigener Object Store, ArrayBuffer).
