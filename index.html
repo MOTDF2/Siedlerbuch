@@ -66,8 +66,13 @@ main{padding:12px 16px 24px; max-width:720px; margin:0 auto;}
 .seg{display:flex; background:var(--line); border-radius:10px; padding:3px; margin:4px 0 8px;}
 .seg button{flex:1; border:0; background:none; padding:8px; border-radius:8px; font-size:15px;}
 .seg button.on{background:var(--surface); font-weight:600; box-shadow:0 1px 3px rgba(0,0,0,.12);}
-.filters{display:grid; grid-template-columns:1fr 1fr; gap:8px;}
+.filters{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:8px;}
+.filters > div{min-width:0;}
 .filters select{padding:8px 10px;}
+.form2 input,.form2 select{height:46px; min-width:0; display:block;}
+input[type=date]{-webkit-appearance:none; appearance:none; min-width:0; max-width:100%; display:block; height:46px; text-align:left;}
+input[type=date]::-webkit-date-and-time-value{text-align:left;}
+input[type=date]::-webkit-calendar-picker-indicator{margin-left:auto;}
 .subhead{position:-webkit-sticky; position:sticky; top:var(--topbar-h,64px); z-index:5; background:var(--bg); padding:6px 0 4px;}
 .kpis{display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:8px 0;}
 .kpi{background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:10px 8px; text-align:center;}
@@ -76,7 +81,7 @@ main{padding:12px 16px 24px; max-width:720px; margin:0 auto;}
 table{width:100%; border-collapse:collapse; font-size:14px;}
 th,td{padding:7px 4px; text-align:left; border-bottom:1px solid var(--line);}
 th{font-size:12px; color:var(--muted); font-weight:600;}
-td.num,th.num{text-align:right; font-variant-numeric:tabular-nums;}
+td.num,th.num{text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap;}
 .bar{height:10px; border-radius:5px; background:var(--accent); min-width:2px;}
 .barwrap{background:var(--line); border-radius:5px; overflow:hidden;}
 .banner{background:#FFF4D6; border:1px solid #EAD08A; border-radius:12px; padding:10px 12px; margin:8px 0; font-size:14px;}
@@ -93,12 +98,25 @@ svg text{font-family:inherit;}
 .sheet-head button.save{font-weight:700;}
 .sheet-body{padding:4px 16px 16px; max-width:720px; margin:0 auto;}
 body.locked{overflow:hidden;}
-.pl{background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:10px; margin:8px 0;}
-.pl-grid{display:grid; grid-template-columns:auto 1fr 92px; gap:8px; align-items:center;}
-.pl-grid .name{font-weight:600;}
-.pl-sub{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px;}
-.pl-sub select{padding:8px;}
-.seatbtn{border:1px solid var(--line); background:var(--bg); border-radius:8px; width:34px; height:34px; font-size:16px;}
+.pl{background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:8px; margin:6px 0;}
+.pl-row{display:grid; grid-template-columns:26px minmax(0,1fr) 38px 56px 38px 38px; gap:6px; align-items:center;}
+.pl-row .name{font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+.pl-row .pts{padding:8px 4px; height:40px;}
+.colorbtn{width:38px; height:38px; border-radius:50%; border:2px solid rgba(0,0,0,.25); padding:0;}
+.colorbtn.none{background:repeating-linear-gradient(45deg,#ddd 0 4px,#fff 4px 8px);}
+.colorpick{display:flex; gap:8px; justify-content:flex-end; padding:8px 2px 2px; flex-wrap:wrap;}
+.colorpick button{width:38px; height:38px; border-radius:50%; border:2px solid rgba(0,0,0,.2); padding:0;}
+.colorpick button.on{outline:3px solid var(--accent); outline-offset:2px;}
+.colorpick button.used{opacity:.35;}
+.seatbtn{border:1px solid var(--line); background:var(--bg); border-radius:8px; width:38px; height:38px; font-size:16px; padding:0;}
+.seatbtn:disabled{opacity:.3;}
+.gp{display:grid; gap:2px 10px; margin-top:4px; font-size:14px;}
+.gp > span{overflow-wrap:anywhere;}
+.good{color:var(--green); font-weight:600;}
+.bad{color:var(--danger); font-weight:600;}
+.sharebar{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:12px 0;}
+.sharebar .btn{margin:0;}
+h2.sec{font-size:14px; color:var(--muted); text-transform:uppercase; letter-spacing:.05em; margin:22px 0 4px;}
 .seatno{display:inline-flex; width:26px; height:26px; border-radius:50%; background:var(--accent-soft); color:var(--accent); align-items:center; justify-content:center; font-weight:700; font-size:14px;}
 .pts{text-align:center; font-weight:700;}
 .hidden-file{position:absolute; top:0; left:0; opacity:0; width:1px; height:1px;}
@@ -108,7 +126,6 @@ body.locked{overflow:hidden;}
 <body>
 <header class="topbar">
   <h1 id="pageTitle">Partien</h1>
-  <span id="versionTag"></span>
 </header>
 
 <main>
@@ -149,6 +166,12 @@ body.locked{overflow:hidden;}
     <h2>Datensicherung</h2>
     <div class="card">
       <div class="muted" id="lastBackupInfo"></div>
+      <label for="backupReminder">Backup-Erinnerung</label>
+      <select id="backupReminder">
+        <option value="30">alle 30 Tage</option><option value="60">alle 60 Tage</option>
+        <option value="90">alle 90 Tage</option><option value="180">alle 180 Tage</option>
+        <option value="365">alle 365 Tage</option><option value="0">keine Erinnerung</option>
+      </select>
       <button class="btn primary" id="btnExport">Backup erstellen (JSON)</button>
       <button class="btn" id="btnImport">Backup wiederherstellen</button>
       <input type="file" id="importFile" class="hidden-file" accept="application/json,.json">
@@ -159,9 +182,8 @@ body.locked{overflow:hidden;}
       <button class="btn" id="btnCsv">Alle Partien als CSV (Excel)</button>
     </div>
     <h2>Über</h2>
-    <div class="card muted small" id="aboutInfo">
-      Siedlerbuch – private Statistik für Siedler-Spielabende. Offline, ohne Login.
-    </div>
+    <div class="card muted small"><div id="aboutInfo">Siedlerbuch – private Statistik für Siedler-Spielabende. Offline, ohne Login.</div>
+      <div style="margin-top:6px">Version: <b id="versionTag">–</b></div></div>
   </section>
 </main>
 
@@ -223,22 +245,22 @@ body.locked{overflow:hidden;}
     <button class="save" id="gameSave">Sichern</button>
   </div>
   <div class="sheet-body">
-    <div class="filters">
+    <div class="filters form2">
       <div><label for="gameDate">Datum</label><input type="date" id="gameDate"></div>
       <div><label for="gameGroup">Gruppe</label><select id="gameGroup"></select></div>
     </div>
     <label>Spiel</label>
     <div class="muted small">Grundspiel, plus gewählte Erweiterungen:</div>
     <div id="gameExpChips"></div>
-    <div class="filters">
+    <div class="filters form2">
       <div><label for="gameVp">Siegpunkte-Ziel</label><input type="text" id="gameVp" inputmode="numeric" maxlength="2"></div>
       <div><label for="gameDuration">Dauer (Minuten)</label><input type="text" id="gameDuration" inputmode="numeric" maxlength="4" placeholder="optional"></div>
     </div>
-    <label>Teilnehmer (Tipp zum Auswählen)</label>
+    <label>Teilnehmer in Sitzreihenfolge antippen, beginnend mit dem Startspieler</label>
     <div id="gamePickChips"></div>
-    <label>Reihenfolge, Farbe und Punkte <span class="muted small">(Platz 1 = Startspieler)</span></label>
+    <label>Reihenfolge, Farbe und Punkte</label>
     <div id="gamePlayers"></div>
-    <div class="filters">
+    <div class="filters form2">
       <div><label for="gameLR">Längste Handelsstrasse</label><select id="gameLR"></select></div>
       <div><label for="gameLA">Grösste Rittermacht</label><select id="gameLA"></select></div>
     </div>
@@ -293,7 +315,7 @@ const createGroup = () => ({ id: '', name: '', memberIds: [], vpTarget: 10, expa
 const createPlayer = () => ({ memberId: '', color: '', points: null });
 const createGame = () => ({ id: '', date: '', groupId: '', expansions: [], vpTarget: 10, durationMin: null,
   players: [], winnerId: '', longestRoadId: '', largestArmyId: '', notes: '', created: '', updated: '' });
-const createSettings = () => ({ lastBackup: '' });
+const createSettings = () => ({ lastBackup: '', backupReminderDays: 90 });
 
 const state = { members: [], groups: [], games: [], settings: createSettings() };
 
@@ -318,6 +340,7 @@ function normalize(){
     return g;
   });
   state.settings = Object.assign(createSettings(), state.settings || {});
+  if (typeof state.settings.backupReminderDays !== 'number') state.settings.backupReminderDays = 90;
 }
 
 async function load(){
@@ -394,17 +417,21 @@ function readChips(container){ return [...container.querySelectorAll('.chip.on')
 function renderMembers(){
   const list = $('membersList');
   if (!state.members.length){ list.innerHTML = '<div class="empty">Noch keine Mitglieder.<br>Mit + eine Person erfassen.</div>'; return; }
-  const sorted = [...state.members].sort((a, b) => (a.archived - b.archived) || a.name.localeCompare(b.name, 'de'));
-  list.innerHTML = sorted.map(m => {
+  const card = m => {
     const n = state.games.filter(g => g.players.some(p => p.memberId === m.id)).length;
     const w = state.games.filter(g => g.winnerId === m.id).length;
     const c = colorById(m.color);
     const grps = state.groups.filter(g => g.memberIds.includes(m.id)).map(g => g.name).join(', ');
     return `<div class="card tap" data-id="${m.id}"><div class="row between">
-      <div class="row">${c ? `<span class="dot" style="background:${c.hex}"></span>` : ''}<b>${esc(m.name)}</b>${m.archived ? '<span class="badge">archiviert</span>' : ''}</div>
+      <div class="row">${c ? `<span class="dot" style="background:${c.hex}"></span>` : ''}<b>${esc(m.name)}</b></div>
       <span class="muted">${n} Partien · ${w} Siege</span></div>
       ${grps ? `<div class="muted small">${esc(grps)}</div>` : ''}</div>`;
-  }).join('');
+  };
+  const byName = (a, b) => a.name.localeCompare(b.name, 'de');
+  const active = state.members.filter(m => !m.archived).sort(byName);
+  const archived = state.members.filter(m => m.archived).sort(byName);
+  list.innerHTML = (active.length ? active.map(card).join('') : '<div class="muted small">Keine aktiven Mitglieder.</div>') +
+    (archived.length ? `<h2 class="sec">Archiviert (${archived.length})</h2>` + archived.map(card).join('') : '');
 }
 let editMemberId = null;
 function openMember(id){
@@ -498,21 +525,24 @@ function renderGames(){
   const lb = state.settings.lastBackup;
   const days = lb ? (Date.now() - new Date(lb).getTime()) / 864e5 : Infinity;
   const banner = $('backupBanner');
-  banner.hidden = !(state.games.length >= 3 && days > 30);
+  const every = state.settings.backupReminderDays;
+  banner.hidden = !(every > 0 && state.games.length >= 3 && days > every);
   banner.innerHTML = lb ? `Letztes Backup vor ${Math.floor(days)} Tagen. Unter «Mehr» ein neues erstellen.` : 'Noch kein Backup erstellt. Unter «Mehr» sichern.';
   const list = $('gamesList');
   if (!state.members.length){ list.innerHTML = '<div class="empty">Willkommen!<br>Zuerst unter «Mitglieder» die Spieler erfassen, dann eine Gruppe anlegen.</div>'; return; }
   if (!games.length){ list.innerHTML = '<div class="empty">Noch keine Partien.<br>Mit + die erste Partie erfassen.</div>'; return; }
   list.innerHTML = games.map(g => {
     const grp = groupById(g.groupId);
-    const ps = sortedPlayers(g).map(p => {
+    const sp = [...g.players].sort((a, b) => (b.memberId === g.winnerId) - (a.memberId === g.winnerId) || (b.points || 0) - (a.points || 0));
+    const ps = sp.map(p => {
       const c = colorById(p.color);
       const tags = (p.memberId === g.longestRoadId ? ' 🛤️' : '') + (p.memberId === g.largestArmyId ? ' ⚔️' : '');
-      return `<span class="${p.memberId === g.winnerId ? 'winner-line' : ''}">${c ? `<span class="dot" style="background:${c.hex};width:10px;height:10px"></span> ` : ''}${esc(memberName(p.memberId))} ${p.points != null ? p.points : '–'}${tags}${p.memberId === g.winnerId ? ' 🏆' : ''}</span>`;
-    }).join(' · ');
+      return `<span class="${p.memberId === g.winnerId ? 'winner-line' : ''}">${c ? `<span class="dot" style="background:${c.hex};width:10px;height:10px"></span> ` : ''}${p.memberId === g.winnerId ? '🏆 ' : ''}${esc(memberName(p.memberId))} ${p.points != null ? p.points : '–'}${tags}</span>`;
+    }).join('');
+    const cols = Math.max(1, Math.ceil(sp.length / 2));
     return `<div class="card tap" data-id="${g.id}">
       <div class="row between"><b>${fmtDate(g.date)}</b><span class="muted small">${esc(grp ? grp.name : '')}</span></div>
-      <div class="small" style="margin-top:4px">${ps}</div>
+      <div class="gp" style="grid-template-columns:repeat(${cols},minmax(0,1fr))">${ps}</div>
       <div class="muted small">${esc(variantLabel(g))} · ${g.vpTarget} SP${g.durationMin ? ' · ' + g.durationMin + ' min' : ''}</div></div>`;
   }).join('');
 }
@@ -533,6 +563,7 @@ function openGame(id){
     const grp = groupById(filterGrp) || (lastGame && groupById(lastGame.groupId)) || state.groups[0];
     if (grp) applyGroupDefaults(grp);
     winnerManual = false;
+    openColorIdx = -1;
   }
   $('gameSheetTitle').textContent = id ? 'Partie bearbeiten' : 'Neue Partie';
   $('gameDate').value = draft.date;
@@ -548,8 +579,8 @@ function applyGroupDefaults(grp){
   draft.groupId = grp.id;
   draft.vpTarget = grp.vpTarget || 10;
   draft.expansions = [...grp.expansions];
-  draft.players = [];
-  grp.memberIds.forEach(mid => { const m = memberById(mid); if (m && !m.archived) addPlayer(mid); });
+  draft.players = [];           // Teilnehmer werden immer aktiv in Sitzreihenfolge angetippt
+  draft.longestRoadId = draft.largestArmyId = draft.winnerId = '';
 }
 function addPlayer(mid){
   const used = draft.players.map(p => p.color);
@@ -558,32 +589,36 @@ function addPlayer(mid){
   if (!color){ const free = COLORS.find(c => !used.includes(c.id)); color = free ? free.id : ''; }
   draft.players.push(Object.assign(createPlayer(), { memberId: mid, color }));
 }
+let openColorIdx = -1;
 function renderGameForm(){
   $('gameExpChips').innerHTML = chipsHTML(EXPANSIONS.map(e => ({ value: e, label: e })), draft.expansions);
-  // Teilnehmer-Auswahl: Gruppenmitglieder zuerst, dann übrige aktive
+  // Teilnehmer: nur Mitglieder der Gruppe (bereits erfasste Teilnehmer bleiben beim Bearbeiten erhalten)
   const grp = groupById(draft.groupId);
   const inGroup = grp ? grp.memberIds : [];
   const selected = draft.players.map(p => p.memberId);
-  const pool = state.members.filter(m => !m.archived || selected.includes(m.id))
-    .sort((a, b) => (inGroup.includes(b.id) - inGroup.includes(a.id)) || a.name.localeCompare(b.name, 'de'));
-  $('gamePickChips').innerHTML = chipsHTML(pool.map(m => ({ value: m.id, label: m.name + (grp && !inGroup.includes(m.id) ? ' (Gast)' : '') })), selected);
-  // Spielerzeilen
+  const pool = state.members.filter(m => (inGroup.includes(m.id) && !m.archived) || selected.includes(m.id))
+    .sort((a, b) => a.name.localeCompare(b.name, 'de'));
+  $('gamePickChips').innerHTML = pool.length ? pool.map(m => {
+    const i = selected.indexOf(m.id);
+    return `<span class="chip${i >= 0 ? ' on' : ''}" data-value="${m.id}">${i >= 0 ? `<span class="seatno" style="width:20px;height:20px;font-size:12px">${i + 1}</span>` : ''}${esc(m.name)}${grp && !inGroup.includes(m.id) ? ' (Gast)' : ''}</span>`;
+  }).join('') : '<div class="muted small">Diese Gruppe hat keine Mitglieder. Unter «Gruppen» Mitglieder zuordnen.</div>';
+  // Spielerzeilen: Platz · Name · Farbe · Punkte · ↑ ↓
   const n = draft.players.length;
-  $('gamePlayers').innerHTML = n ? draft.players.map((p, i) => `
-    <div class="pl" data-i="${i}">
-      <div class="pl-grid">
+  const used = draft.players.map(p => p.color);
+  $('gamePlayers').innerHTML = n ? draft.players.map((p, i) => {
+    const c = colorById(p.color);
+    return `<div class="pl" data-i="${i}">
+      <div class="pl-row">
         <span class="seatno">${i + 1}</span>
         <span class="name">${esc(memberName(p.memberId))}</span>
-        <input type="text" class="pts" inputmode="numeric" maxlength="2" placeholder="Punkte" data-f="points" value="${p.points != null ? p.points : ''}">
+        <button type="button" class="colorbtn${c ? '' : ' none'}" data-act="color" style="${c ? 'background:' + c.hex : ''}" aria-label="Farbe: ${c ? c.name : 'keine'}"></button>
+        <input type="text" class="pts" inputmode="numeric" maxlength="2" placeholder="SP" data-f="points" value="${p.points != null ? p.points : ''}" aria-label="Punkte">
+        <button type="button" class="seatbtn" data-move="-1"${i === 0 ? ' disabled' : ''} aria-label="nach oben">↑</button>
+        <button type="button" class="seatbtn" data-move="1"${i === n - 1 ? ' disabled' : ''} aria-label="nach unten">↓</button>
       </div>
-      <div class="pl-sub">
-        <select data-f="color">${'<option value="">Farbe …</option>' + COLORS.map(c => `<option value="${c.id}"${c.id === p.color ? ' selected' : ''}>${c.name}</option>`).join('')}</select>
-        <div class="row" style="justify-content:flex-end">
-          <button type="button" class="seatbtn" data-move="-1"${i === 0 ? ' disabled' : ''} aria-label="nach oben">↑</button>
-          <button type="button" class="seatbtn" data-move="1"${i === n - 1 ? ' disabled' : ''} aria-label="nach unten">↓</button>
-        </div>
-      </div>
-    </div>`).join('') : '<div class="muted small">Keine Teilnehmer ausgewählt.</div>';
+      ${openColorIdx === i ? `<div class="colorpick">${COLORS.map(cc => `<button type="button" data-color="${cc.id}" class="${cc.id === p.color ? 'on' : (used.includes(cc.id) ? 'used' : '')}" style="background:${cc.hex}" aria-label="${cc.name}"></button>`).join('')}</div>` : ''}
+    </div>`;
+  }).join('') : '<div class="muted small">Noch keine Teilnehmer angetippt.</div>';
   renderGameSelects();
 }
 function renderGameSelects(){
@@ -639,7 +674,7 @@ async function deleteGame(){
 
 /* ===== Statistik ===== */
 let statsMode = 'group';
-let preparedImage = null;
+let preparedImage = null, preparedPdf = null, reportToken = 0;
 
 function statsGames(){
   const gid = $('statsGroup').value, year = $('statsYear').value, variant = $('statsVariant').value;
@@ -659,13 +694,26 @@ function fillStatsFilters(){
   if ($('statsVariant').selectedIndex < 0) $('statsVariant').value = '';
   const mv = $('statsMember').value;
   const members = [...state.members].sort((a, b) => a.name.localeCompare(b.name, 'de'));
-  $('statsMember').innerHTML = members.map(m => `<option value="${m.id}">${esc(m.name)}</option>`).join('');
+  $('statsMember').innerHTML = members.map(m => `<option value="${m.id}">${esc(m.name)}${m.archived ? ' (archiviert)' : ''}</option>`).join('');
   $('statsMember').value = mv; if ($('statsMember').selectedIndex < 0) $('statsMember').selectedIndex = 0;
   $('statsMember').hidden = statsMode !== 'member';
 }
+function filterLabel(){
+  const grp = groupById($('statsGroup').value);
+  const v = $('statsVariant').selectedOptions[0];
+  return [grp ? grp.name : 'Alle Gruppen', $('statsYear').value || 'alle Jahre', v ? v.text : ''].filter(Boolean).join(' · ');
+}
+
+/* Schlussrang: Sieger = 1, übrige nach Punkten (gleiche Punkte = gleicher Rang) */
+function rankIn(g, mid){
+  if (g.winnerId === mid) return 1;
+  const me = g.players.find(p => p.memberId === mid);
+  const mine = me ? (me.points || 0) : 0;
+  return 2 + g.players.filter(p => p.memberId !== mid && p.memberId !== g.winnerId && (p.points || 0) > mine).length;
+}
 
 function memberStats(mid, games){
-  const s = { played: 0, wins: 0, pts: 0, deficit: 0, lr: 0, la: 0, seats: {}, colors: {}, bestStreak: 0, curStreak: 0, h2h: {}, results: [] };
+  const s = { played: 0, wins: 0, pts: 0, deficit: 0, rankSum: 0, lr: 0, lrWins: 0, la: 0, laWins: 0, seats: {}, bestStreak: 0, curStreak: 0, h2h: {} };
   let streak = 0;
   games.forEach(g => {
     const idx = g.players.findIndex(p => p.memberId === mid);
@@ -675,20 +723,19 @@ function memberStats(mid, games){
     const winnerPts = (g.players.find(p => p.memberId === g.winnerId) || {}).points || 0;
     s.played++; if (win) s.wins++;
     s.pts += me.points || 0; s.deficit += Math.max(0, winnerPts - (me.points || 0));
-    if (g.longestRoadId === mid) s.lr++;
-    if (g.largestArmyId === mid) s.la++;
+    s.rankSum += rankIn(g, mid);
+    if (g.longestRoadId === mid){ s.lr++; if (win) s.lrWins++; }
+    if (g.largestArmyId === mid){ s.la++; if (win) s.laWins++; }
     const seat = idx + 1;
     s.seats[seat] = s.seats[seat] || { n: 0, w: 0 }; s.seats[seat].n++; if (win) s.seats[seat].w++;
-    if (me.color){ s.colors[me.color] = s.colors[me.color] || { n: 0, w: 0 }; s.colors[me.color].n++; if (win) s.colors[me.color].w++; }
     streak = win ? streak + 1 : 0; s.bestStreak = Math.max(s.bestStreak, streak);
     g.players.forEach(o => {
       if (o.memberId === mid) return;
       const h = s.h2h[o.memberId] = s.h2h[o.memberId] || { n: 0, ahead: 0, behind: 0 };
       h.n++;
-      const myRank = win ? Infinity : (me.points || 0), oRank = g.winnerId === o.memberId ? Infinity : (o.points || 0);
-      if (myRank > oRank) h.ahead++; else if (myRank < oRank) h.behind++;
+      const a = rankIn(g, mid), b = rankIn(g, o.memberId);
+      if (a < b) h.ahead++; else if (a > b) h.behind++;
     });
-    s.results.push({ date: g.date, win, points: me.points });
   });
   s.curStreak = streak;
   return s;
@@ -696,22 +743,162 @@ function memberStats(mid, games){
 
 function groupStats(games){
   const ids = [...new Set(games.flatMap(g => g.players.map(p => p.memberId)))];
-  const rows = ids.map(id => { const s = memberStats(id, games); return { id, name: memberName(id), played: s.played, wins: s.wins,
-    rate: s.played ? s.wins / s.played : 0, avg: s.played ? s.pts / s.played : 0, lr: s.lr, la: s.la }; })
+  const per = {};
+  const rows = ids.map(id => { const s = memberStats(id, games); per[id] = s; return { id, name: memberName(id), played: s.played, wins: s.wins,
+    rate: s.played ? s.wins / s.played : 0, avg: s.played ? s.pts / s.played : 0 }; })
     .sort((a, b) => (b.rate - a.rate) || (b.wins - a.wins) || (b.avg - a.avg));
   const withDur = games.filter(g => g.durationMin);
-  const startWins = games.filter(g => g.players[0] && g.players[0].memberId === g.winnerId).length;
-  const expected = games.reduce((t, g) => t + 1 / Math.max(1, g.players.length), 0);
-  const margins = games.map(g => {
-    const pts = g.players.map(p => p.points || 0).sort((a, b) => b - a);
-    return { g, margin: (pts[0] || 0) - (pts[1] || 0) };
-  }).sort((a, b) => a.margin - b.margin || b.g.date.localeCompare(a.g.date));
-  const lrWin = games.filter(g => g.longestRoadId && g.longestRoadId === g.winnerId).length;
-  const laWin = games.filter(g => g.largestArmyId && g.largestArmyId === g.winnerId).length;
-  return { rows, total: games.length, avgDur: withDur.length ? withDur.reduce((t, g) => t + g.durationMin, 0) / withDur.length : NaN,
-    startWins, expected, margins, lrWin, laWin,
-    lrGames: games.filter(g => g.longestRoadId).length, laGames: games.filter(g => g.largestArmyId).length };
+  // Startposition → Schlussrang
+  const maxN = Math.max(0, ...games.map(g => g.players.length));
+  const pos = [];
+  for (let seat = 1; seat <= maxN; seat++){
+    const r = { seat, n: 0, ranks: new Array(maxN + 1).fill(0) };
+    games.forEach(g => { const p = g.players[seat - 1]; if (!p) return; r.n++; r.ranks[Math.min(maxN, rankIn(g, p.memberId))]++; });
+    pos.push(r);
+  }
+  // Sonderkarten
+  const sk = { lrGames: 0, lrWin: 0, laGames: 0, laWin: 0, both: 0, bothWin: 0, noneWin: 0 };
+  games.forEach(g => {
+    if (g.longestRoadId){ sk.lrGames++; if (g.longestRoadId === g.winnerId) sk.lrWin++; }
+    if (g.largestArmyId){ sk.laGames++; if (g.largestArmyId === g.winnerId) sk.laWin++; }
+    if (g.longestRoadId && g.longestRoadId === g.largestArmyId){ sk.both++; if (g.longestRoadId === g.winnerId) sk.bothWin++; }
+    if (g.winnerId && g.longestRoadId !== g.winnerId && g.largestArmyId !== g.winnerId) sk.noneWin++;
+  });
+  return { rows, per, total: games.length, avgDur: withDur.length ? withDur.reduce((t, g) => t + g.durationMin, 0) / withDur.length : NaN, maxN, pos, sk };
 }
+
+/* ---- Blöcke: eine Beschreibung für Bildschirm, Bild und PDF ---- */
+const cell = (v, o) => Object.assign({ v: String(v) }, o || {});
+function pctCount(k, n){ return n ? `${k} (${fmtPct(k / n)})` : '–'; }
+
+function blocksHTML(blocks){
+  return blocks.map(b => {
+    if (b.t === 'html') return b.html;
+    if (b.t === 'kpis') return `<div class="kpis">${b.items.map(([v, l]) => kpi(v, l)).join('')}</div>`;
+    if (b.t === 'table'){
+      const al = i => (b.align || [])[i] === 'r' ? ' class="num"' : '';
+      const td = (c, i) => {
+        const x = typeof c === 'object' ? c : cell(c);
+        const cls = [(b.align || [])[i] === 'r' ? 'num' : '', x.c || ''].filter(Boolean).join(' ');
+        const inner = x.bar != null ? `<div class="row" style="gap:6px"><div style="flex:1">${rateBar(x.bar)}</div><span class="small">${esc(x.v)}</span></div>` : esc(x.v);
+        return `<td${cls ? ` class="${cls}"` : ''}>${inner}</td>`;
+      };
+      return `<div class="card">${b.title ? `<h3 style="margin-top:0">${esc(b.title)}</h3>` : ''}<table>
+        ${b.head ? `<thead><tr>${b.head.map((h, i) => `<th${al(i)}>${esc(h)}</th>`).join('')}</tr></thead>` : ''}
+        <tbody>${b.rows.map(r => `<tr>${r.map(td).join('')}</tr>`).join('')}</tbody></table>
+        ${b.note ? `<div class="muted small" style="margin-top:6px">${esc(b.note)}</div>` : ''}</div>`;
+    }
+    return '';
+  }).join('');
+}
+
+function drawReport(title, sub, blocks){
+  const W = 820, P = 28, scale = 2;
+  const cv = document.createElement('canvas');
+  const c = cv.getContext('2d');
+  const font = (w, sz) => `${w} ${sz}px 'Segoe UI', system-ui, -apple-system, sans-serif`;
+  const txt = x => typeof x === 'object' ? x.v : String(x);
+  // Höhe bestimmen
+  let H = 120;
+  const tables = blocks.filter(b => b.t === 'table' || b.t === 'kpis');
+  tables.forEach(b => {
+    if (b.t === 'kpis') H += Math.ceil(b.items.length / 3) * 86 + 10;
+    else H += (b.title ? 40 : 0) + (b.head ? 32 : 0) + b.rows.length * 34 + (b.note ? 26 : 0) + 24;
+  });
+  H += 30;
+  cv.width = W * scale; cv.height = H * scale; c.scale(scale, scale);
+  c.fillStyle = '#F7F3EC'; c.fillRect(0, 0, W, H);
+  c.fillStyle = '#B5652D'; c.fillRect(0, 0, W, 72);
+  c.fillStyle = '#fff'; c.font = font(700, 26); c.textBaseline = 'alphabetic'; c.fillText(title, P, 46);
+  c.fillStyle = '#2B2420'; c.font = font(400, 16); c.fillText(sub, P, 102);
+  let y = 120;
+  tables.forEach(b => {
+    if (b.t === 'kpis'){
+      const bw = (W - 2 * P - 2 * 12) / 3;
+      b.items.forEach(([v, l], i) => {
+        const x = P + (i % 3) * (bw + 12), yy = y + Math.floor(i / 3) * 86;
+        c.fillStyle = '#fff'; c.strokeStyle = '#E6DDD0'; c.lineWidth = 1;
+        c.beginPath(); c.roundRect ? c.roundRect(x, yy, bw, 74, 12) : c.rect(x, yy, bw, 74); c.fill(); c.stroke();
+        c.textAlign = 'center'; c.fillStyle = '#2B2420'; c.font = font(700, 24); c.fillText(String(v), x + bw / 2, yy + 36);
+        c.fillStyle = '#7A6E64'; c.font = font(400, 13); c.fillText(l, x + bw / 2, yy + 60); c.textAlign = 'left';
+      });
+      y += Math.ceil(b.items.length / 3) * 86 + 10; return;
+    }
+    const top = y;
+    const h = (b.title ? 40 : 0) + (b.head ? 32 : 0) + b.rows.length * 34 + (b.note ? 26 : 0) + 12;
+    c.fillStyle = '#fff'; c.strokeStyle = '#E6DDD0'; c.beginPath(); c.roundRect ? c.roundRect(P - 8, top, W - 2 * P + 16, h, 12) : c.rect(P - 8, top, W - 2 * P + 16, h); c.fill(); c.stroke();
+    y += 8;
+    if (b.title){ c.fillStyle = '#2B2420'; c.font = font(700, 18); c.fillText(b.title, P + 4, y + 22); y += 40; }
+    // Spaltenbreiten nach Inhalt
+    const ncol = (b.head || b.rows[0] || []).length;
+    const widths = new Array(ncol).fill(30);
+    c.font = font(400, 15);
+    [b.head || []].concat(b.rows).forEach(r => r.forEach((x, i) => { widths[i] = Math.max(widths[i], c.measureText(txt(x)).width + 18 + (typeof x === 'object' && x.bar != null ? 70 : 0)); }));
+    const avail = W - 2 * P - 8, sum = widths.reduce((a, v) => a + v, 0);
+    const f = avail / sum; const xs = []; let acc = P + 4; widths.forEach(w => { xs.push(acc); acc += w * f; });
+    const colW = i => widths[i] * f - 10;
+    const put = (x, i, yy, bold, color) => {
+      const r = (b.align || [])[i] === 'r';
+      c.font = font(bold ? 600 : 400, bold === 'head' ? 13 : 15);
+      c.fillStyle = color || '#2B2420';
+      let s = txt(x);
+      while (s.length > 1 && c.measureText(s).width > colW(i)) s = s.slice(0, -2) + '…';
+      if (typeof x === 'object' && x.bar != null){
+        const bx = xs[i], bw = 60;
+        c.fillStyle = '#E6DDD0'; c.fillRect(bx, yy - 11, bw, 9); c.fillStyle = '#B5652D'; c.fillRect(bx, yy - 11, Math.max(2, bw * x.bar), 9);
+        c.fillStyle = color || '#2B2420'; c.textAlign = 'left'; c.fillText(s, bx + bw + 8, yy); return;
+      }
+      if (r){ c.textAlign = 'right'; c.fillText(s, xs[i] + colW(i), yy); c.textAlign = 'left'; } else c.fillText(s, xs[i], yy);
+    };
+    if (b.head){ b.head.forEach((x, i) => put(x, i, y + 20, 'head', '#7A6E64')); y += 32; }
+    b.rows.forEach(r => {
+      c.strokeStyle = '#E6DDD0'; c.beginPath(); c.moveTo(P + 4, y); c.lineTo(W - P - 4, y); c.stroke();
+      r.forEach((x, i) => put(x, i, y + 23, false, typeof x === 'object' && x.c ? (x.c === 'good' ? '#2E7D32' : '#B3261E') : null));
+      y += 34;
+    });
+    if (b.note){ c.fillStyle = '#7A6E64'; c.font = font(400, 12); c.fillText(b.note, P + 4, y + 18); y += 26; }
+    y = top + h + 12;
+  });
+  c.fillStyle = '#7A6E64'; c.font = font(400, 12); c.fillText('Siedlerbuch · Stand ' + fmtDate(todayISO()), P, H - 12);
+  return cv;
+}
+
+/* Minimales PDF: eine Seite, JPEG direkt eingebettet (DCTDecode) */
+function makePdf(jpeg, wPx, hPx){
+  const enc = new TextEncoder(), parts = [], offs = [];
+  let len = 0;
+  const add = x => { const b = typeof x === 'string' ? enc.encode(x) : x; parts.push(b); len += b.length; };
+  const W = 595.28, H = +(W * hPx / wPx).toFixed(2);
+  const content = `q ${W} 0 0 ${H} 0 0 cm /Im0 Do Q`;
+  add('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n');
+  const obj = (n, body) => { offs[n] = len; add(`${n} 0 obj\n`); body(); add('\nendobj\n'); };
+  obj(1, () => add('<< /Type /Catalog /Pages 2 0 R >>'));
+  obj(2, () => add('<< /Type /Pages /Kids [3 0 R] /Count 1 >>'));
+  obj(3, () => add(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /XObject << /Im0 5 0 R >> >> /Contents 4 0 R >>`));
+  obj(4, () => add(`<< /Length ${content.length} >>\nstream\n${content}\nendstream`));
+  obj(5, () => { add(`<< /Type /XObject /Subtype /Image /Width ${wPx} /Height ${hPx} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpeg.length} >>\nstream\n`); add(jpeg); add('\nendstream'); });
+  const xref = len;
+  add(`xref\n0 6\n0000000000 65535 f \n${[1, 2, 3, 4, 5].map(n => String(offs[n]).padStart(10, '0') + ' 00000 n \n').join('')}`);
+  add(`trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`);
+  const out = new Uint8Array(len); let o = 0; parts.forEach(p => { out.set(p, o); o += p.length; });
+  return out;
+}
+
+function prepareReport(title, sub, blocks, base){
+  const token = ++reportToken;
+  preparedImage = preparedPdf = null;
+  const cv = drawReport(title, sub, blocks);
+  const name = base + '-' + todayISO();
+  cv.toBlob(b => { if (b && token === reportToken) preparedImage = new File([b], name + '.png', { type: 'image/png' }); }, 'image/png');
+  cv.toBlob(b => {
+    if (!b) return;
+    b.arrayBuffer().then(buf => {
+      if (token !== reportToken) return;
+      preparedPdf = new File([makePdf(new Uint8Array(buf), cv.width, cv.height)], name + '.pdf', { type: 'application/pdf' });
+    });
+  }, 'image/jpeg', 0.9);
+}
+const shareBar = '<div class="sharebar"><button class="btn" data-share="img">Als Bild teilen</button><button class="btn" data-share="pdf">Als PDF teilen</button></div>';
 
 function kpi(v, l){ return `<div class="kpi"><b>${v}</b><span>${l}</span></div>`; }
 function rateBar(rate){ return `<div class="barwrap"><div class="bar" style="width:${Math.round(rate * 100)}%"></div></div>`; }
@@ -738,31 +925,41 @@ function renderStats(){
   document.querySelectorAll('#statsMode button').forEach(b => b.classList.toggle('on', b.dataset.mode === statsMode));
   const games = statsGames();
   const out = $('statsContent');
-  preparedImage = null;
+  reportToken++; preparedImage = preparedPdf = null;
   if (!games.length){ out.innerHTML = '<div class="empty">Keine Partien für diese Auswahl.</div>'; return; }
   if (statsMode === 'group') renderGroupStats(games, out); else renderMemberStats(games, out);
 }
 
 function renderGroupStats(games, out){
   const s = groupStats(games);
-  let h = `<div class="kpis">${kpi(s.total, 'Partien')}${kpi(s.rows.length, 'Spieler')}${kpi(isFinite(s.avgDur) ? Math.round(s.avgDur) + ' min' : '–', 'Ø Dauer')}</div>`;
-  h += `<div class="card"><div class="row between"><h3 style="margin:0">Rangliste</h3><button class="btn inline" id="btnShareRanking">Als Bild teilen</button></div>
-    <table><thead><tr><th>#</th><th>Name</th><th class="num">Part.</th><th class="num">Siege</th><th style="width:28%">Quote</th><th class="num">Ø SP</th></tr></thead><tbody>`;
-  s.rows.forEach((r, i) => { h += `<tr><td>${i + 1}</td><td>${esc(r.name)}${i === 0 ? ' 🏆' : ''}</td><td class="num">${r.played}</td><td class="num">${r.wins}</td>
-    <td><div class="row" style="gap:6px"><div style="flex:1">${rateBar(r.rate)}</div><span class="small">${fmtPct(r.rate)}</span></div></td><td class="num">${fmtNum(r.avg)}</td></tr>`; });
-  h += '</tbody></table><div class="muted small" style="margin-top:6px">Sortiert nach Siegquote. Bei wenigen Partien ist die Quote wenig aussagekräftig.</div></div>';
-  h += cumulativeChart(games, s.rows);
-  h += `<div class="card"><h3 style="margin-top:0">Startspieler</h3>
-    <div>Der Startspieler hat <b>${s.startWins}</b> von ${s.total} Partien gewonnen (${fmtPct(s.startWins / s.total)}).</div>
-    <div class="muted small">Bei zufälliger Verteilung wären ca. ${fmtNum(s.expected, 1)} Siege (${fmtPct(s.expected / s.total)}) zu erwarten.</div></div>`;
-  h += `<div class="card"><h3 style="margin-top:0">Sonderkarten und Sieg</h3><table><tbody>
-    <tr><td>🛤️ Längste Handelsstrasse → Sieg</td><td class="num">${s.lrGames ? s.lrWin + ' / ' + s.lrGames + ' (' + fmtPct(s.lrWin / s.lrGames) + ')' : '–'}</td></tr>
-    <tr><td>⚔️ Grösste Rittermacht → Sieg</td><td class="num">${s.laGames ? s.laWin + ' / ' + s.laGames + ' (' + fmtPct(s.laWin / s.laGames) + ')' : '–'}</td></tr>
-    </tbody></table></div>`;
-  h += `<div class="card"><h3 style="margin-top:0">Knappste Partien</h3><table><tbody>${s.margins.slice(0, 3).map(m =>
-    `<tr><td>${fmtDate(m.g.date)}</td><td>${esc(memberName(m.g.winnerId))}</td><td class="num">${m.margin === 0 ? 'punktgleich' : m.margin + ' SP Vorsprung'}</td></tr>`).join('')}</tbody></table></div>`;
-  out.innerHTML = h;
-  prepareRankingImage(s);
+  const blocks = [];
+  blocks.push({ t: 'kpis', items: [[s.total, 'Partien'], [s.rows.length, 'Spieler'], [isFinite(s.avgDur) ? Math.round(s.avgDur) + ' min' : '–', 'Ø Dauer']] });
+  blocks.push({ t: 'table', title: 'Rangliste', head: ['#', 'Name', 'Part.', 'Siege', 'Quote', 'Ø SP'], align: ['l', 'l', 'r', 'r', 'l', 'r'],
+    rows: s.rows.map((r, i) => [i + 1, r.name + (i === 0 ? ' 🏆' : ''), r.played, r.wins, cell(fmtPct(r.rate), { bar: r.rate }), fmtNum(r.avg)]),
+    note: 'Sortiert nach Siegquote. Bei wenigen Partien ist die Quote wenig aussagekräftig.' });
+  blocks.push({ t: 'html', html: cumulativeChart(games, s.rows) });
+  const ranksHead = []; for (let r = 1; r <= s.maxN; r++) ranksHead.push(r + '.');
+  blocks.push({ t: 'table', title: 'Startposition → Schlussrang', head: ['Start', 'Part.'].concat(ranksHead), align: ['l', 'r'].concat(ranksHead.map(() => 'r')),
+    rows: s.pos.filter(p => p.n).map(p => {
+      return [p.seat === 1 ? '1 (Start)' : String(p.seat), p.n].concat(ranksHead.map((_, k) => {
+        const v = p.ranks[k + 1]; return cell(fmtPct(v / p.n));
+      }));
+    }),
+    note: 'Anteil der Partien, in denen die jeweilige Startposition auf diesem Rang endete. Rang 1 = Sieger, übrige nach Punkten.' });
+  const sk = s.sk;
+  blocks.push({ t: 'table', title: 'Sonderkarten und Sieg', head: ['', 'vergeben', 'Inhaber gewinnt'], align: ['l', 'r', 'r'], rows: [
+    ['🛤️ Längste Handelsstrasse', `${sk.lrGames} von ${s.total}`, pctCount(sk.lrWin, sk.lrGames)],
+    ['⚔️ Grösste Rittermacht', `${sk.laGames} von ${s.total}`, pctCount(sk.laWin, sk.laGames)],
+    ['Beide beim selben Spieler', `${sk.both} von ${s.total}`, pctCount(sk.bothWin, sk.both)],
+    ['Sieger ohne Sonderkarte', '', pctCount(sk.noneWin, s.total)]
+  ] });
+  const holders = s.rows.map(r => ({ r, m: s.per[r.id] })).filter(x => x.m.lr || x.m.la)
+    .sort((a, b) => (b.m.lr + b.m.la) - (a.m.lr + a.m.la));
+  if (holders.length) blocks.push({ t: 'table', title: 'Sonderkarten pro Spieler', head: ['Name', '🛤️', 'davon Siege', '⚔️', 'davon Siege'], align: ['l', 'r', 'r', 'r', 'r'],
+    rows: holders.map(({ r, m }) => [r.name, `${m.lr} (${fmtPct(m.lr / m.played)})`, pctCount(m.lrWins, m.lr), `${m.la} (${fmtPct(m.la / m.played)})`, pctCount(m.laWins, m.la)]),
+    note: 'Anzahl (Anteil der eigenen Partien) und wie oft die Karte zum Sieg reichte.' });
+  out.innerHTML = shareBar + blocksHTML(blocks);
+  prepareReport('Gruppenstatistik', filterLabel() + ` · ${s.total} Partien`, blocks, 'siedlerbuch-gruppe');
 }
 
 function renderMemberStats(games, out){
@@ -771,51 +968,26 @@ function renderMemberStats(games, out){
   if (!m){ out.innerHTML = '<div class="empty">Kein Mitglied ausgewählt.</div>'; return; }
   const s = memberStats(mid, games);
   if (!s.played){ out.innerHTML = `<div class="empty">${esc(m.name)} hat in dieser Auswahl noch nicht gespielt.</div>`; return; }
-  let h = `<div class="kpis">${kpi(s.played, 'Partien')}${kpi(s.wins, 'Siege')}${kpi(fmtPct(s.wins / s.played), 'Siegquote')}
-    ${kpi(fmtNum(s.pts / s.played), 'Ø Punkte')}${kpi(fmtNum(s.deficit / s.played), 'Ø Rückstand')}${kpi(s.bestStreak, 'Beste Serie')}</div>`;
-  const last = s.results.slice(-10);
-  h += `<div class="card"><h3 style="margin-top:0">Letzte ${last.length} Partien</h3><div style="font-size:20px;letter-spacing:2px">${last.map(r => r.win ? '🏆' : '·').join('')}</div>
-    <div class="muted small">Aktuelle Siegesserie: ${s.curStreak}</div></div>`;
-  h += `<div class="card"><h3 style="margin-top:0">Nach Startposition</h3><table><thead><tr><th>Platz</th><th class="num">Part.</th><th class="num">Siege</th><th style="width:40%">Quote</th></tr></thead><tbody>${
-    Object.keys(s.seats).sort((a, b) => a - b).map(k => { const v = s.seats[k]; return `<tr><td>${k}${k === '1' ? ' (Start)' : ''}</td><td class="num">${v.n}</td><td class="num">${v.w}</td><td><div class="row" style="gap:6px"><div style="flex:1">${rateBar(v.w / v.n)}</div><span class="small">${fmtPct(v.w / v.n)}</span></div></td></tr>`; }).join('')}</tbody></table></div>`;
-  const colKeys = Object.keys(s.colors);
-  if (colKeys.length) h += `<div class="card"><h3 style="margin-top:0">Nach Spielfarbe</h3><table><thead><tr><th>Farbe</th><th class="num">Part.</th><th class="num">Siege</th><th class="num">Quote</th></tr></thead><tbody>${
-    colKeys.sort((a, b) => s.colors[b].n - s.colors[a].n).map(k => { const c = colorById(k) || { name: k, hex: '#ccc' }, v = s.colors[k]; return `<tr><td><span class="row" style="gap:6px"><span class="dot" style="background:${c.hex}"></span>${c.name}</span></td><td class="num">${v.n}</td><td class="num">${v.w}</td><td class="num">${fmtPct(v.w / v.n)}</td></tr>`; }).join('')}</tbody></table></div>`;
+  const blocks = [];
+  blocks.push({ t: 'kpis', items: [[s.played, 'Partien'], [s.wins, 'Siege'], [fmtPct(s.wins / s.played), 'Siegquote'],
+    [fmtNum(s.pts / s.played), 'Ø Punkte'], [fmtNum(s.rankSum / s.played), 'Ø Rang'], [fmtNum(s.deficit / s.played), 'Ø Rückstand']] });
+  blocks.push({ t: 'table', title: 'Siegesserie', align: ['l', 'r'], rows: [
+    ['Aktuelle Siegesserie', s.curStreak + (s.curStreak === 1 ? ' Sieg' : ' Siege')],
+    ['Beste Siegesserie', s.bestStreak + (s.bestStreak === 1 ? ' Sieg' : ' Siege')]] });
+  blocks.push({ t: 'table', title: 'Nach Startposition', head: ['Platz', 'Part.', 'Siege', 'Quote'], align: ['l', 'r', 'r', 'l'],
+    rows: Object.keys(s.seats).sort((a, b) => a - b).map(k => { const v = s.seats[k]; return [k === '1' ? '1 (Start)' : k, v.n, v.w, cell(fmtPct(v.w / v.n), { bar: v.w / v.n })]; }) });
   const h2h = Object.entries(s.h2h).sort((a, b) => b[1].n - a[1].n);
-  if (h2h.length) h += `<div class="card"><h3 style="margin-top:0">Kopf an Kopf</h3><table><thead><tr><th>Gegen</th><th class="num">Part.</th><th class="num">vorne</th><th class="num">hinten</th></tr></thead><tbody>${
-    h2h.map(([id, v]) => `<tr><td>${esc(memberName(id))}</td><td class="num">${v.n}</td><td class="num">${v.ahead}</td><td class="num">${v.behind}</td></tr>`).join('')}</tbody></table>
-    <div class="muted small" style="margin-top:6px">«vorne» = Partie gewonnen oder mehr Punkte als die Person.</div></div>`;
-  h += `<div class="card"><h3 style="margin-top:0">Sonderkarten</h3><table><tbody>
-    <tr><td>🛤️ Längste Handelsstrasse</td><td class="num">${s.lr}× (${fmtPct(s.lr / s.played)})</td></tr>
-    <tr><td>⚔️ Grösste Rittermacht</td><td class="num">${s.la}× (${fmtPct(s.la / s.played)})</td></tr></tbody></table></div>`;
-  out.innerHTML = h;
-}
-
-/* Rangliste als Bild (vorab erzeugt, damit Teilen synchron im Tipp läuft) */
-function prepareRankingImage(s){
-  const rows = s.rows.slice(0, 12);
-  const scale = 2, W = 600, rowH = 40, H = 150 + rows.length * rowH + 40;
-  const cv = document.createElement('canvas'); cv.width = W * scale; cv.height = H * scale;
-  const c = cv.getContext('2d'); c.scale(scale, scale);
-  const font = (w, sz) => `${w} ${sz}px 'Segoe UI', system-ui, -apple-system, sans-serif`;
-  c.fillStyle = '#F7F3EC'; c.fillRect(0, 0, W, H);
-  c.fillStyle = '#B5652D'; c.fillRect(0, 0, W, 70);
-  c.fillStyle = '#fff'; c.font = font(700, 26); c.fillText('Siedlerbuch – Rangliste', 24, 44);
-  const grp = groupById($('statsGroup').value);
-  const parts = [grp ? grp.name : 'Alle Gruppen', $('statsYear').value || 'alle Jahre', $('statsVariant').selectedOptions[0] ? $('statsVariant').selectedOptions[0].text : ''];
-  c.fillStyle = '#2B2420'; c.font = font(400, 16); c.fillText(parts.join(' · ') + ` · ${s.total} Partien`, 24, 100);
-  c.fillStyle = '#7A6E64'; c.font = font(600, 13);
-  const cols = [24, 60, 330, 410, 490];
-  ['#', 'Name', 'Partien', 'Siege', 'Quote'].forEach((t, i) => c.fillText(t, cols[i], 135));
-  rows.forEach((r, i) => {
-    const y = 150 + i * rowH;
-    if (i % 2 === 0){ c.fillStyle = '#FFFFFF'; c.fillRect(16, y, W - 32, rowH); }
-    c.fillStyle = '#2B2420'; c.font = font(i === 0 ? 700 : 400, 17);
-    c.fillText(String(i + 1), cols[0], y + 26); c.fillText(r.name + (i === 0 ? '  🏆' : ''), cols[1], y + 26);
-    c.fillText(String(r.played), cols[2], y + 26); c.fillText(String(r.wins), cols[3], y + 26); c.fillText(fmtPct(r.rate), cols[4], y + 26);
-  });
-  c.fillStyle = '#7A6E64'; c.font = font(400, 12); c.fillText('Stand ' + fmtDate(todayISO()), 24, H - 16);
-  cv.toBlob(b => { if (b) preparedImage = new File([b], 'siedlerbuch-rangliste.png', { type: 'image/png' }); }, 'image/png');
+  if (h2h.length) blocks.push({ t: 'table', title: 'Kopf an Kopf', head: ['Gegen', 'Part.', 'vorne', 'hinten'], align: ['l', 'r', 'r', 'r'],
+    rows: h2h.map(([id, v]) => {
+      const tone = v.ahead > v.behind ? { c: 'good' } : v.ahead < v.behind ? { c: 'bad' } : {};
+      return [memberName(id), v.n, cell(`${fmtPct(v.ahead / v.n)} (${v.ahead})`, tone), `${fmtPct(v.behind / v.n)} (${v.behind})`];
+    }),
+    note: '«vorne» = besserer Schlussrang (Sieger vor allen, übrige nach Punkten). Grün = häufiger vorne, Rot = häufiger hinten.' });
+  blocks.push({ t: 'table', title: 'Sonderkarten', head: ['', 'erhalten', 'davon Siege'], align: ['l', 'r', 'r'], rows: [
+    ['🛤️ Längste Handelsstrasse', `${s.lr} (${fmtPct(s.lr / s.played)})`, pctCount(s.lrWins, s.lr)],
+    ['⚔️ Grösste Rittermacht', `${s.la} (${fmtPct(s.la / s.played)})`, pctCount(s.laWins, s.la)]] });
+  out.innerHTML = shareBar + blocksHTML(blocks);
+  prepareReport('Statistik ' + m.name, filterLabel() + ` · ${s.played} Partien`, blocks, 'siedlerbuch-' + m.name.toLowerCase().replace(/[^a-z0-9äöü]+/g, '-'));
 }
 
 /* ===== Export / Backup ===== */
@@ -857,7 +1029,9 @@ function download(file){
 function renderMore(){
   const lb = state.settings.lastBackup;
   $('lastBackupInfo').textContent = lb ? 'Letztes Backup: ' + new Date(lb).toLocaleString('de-CH', { dateStyle: 'medium', timeStyle: 'short' }) : 'Noch kein Backup erstellt.';
-  $('aboutInfo').textContent = `Siedlerbuch – private Statistik für Siedler-Spielabende. Offline, ohne Login. ${state.members.length} Mitglieder, ${state.groups.length} Gruppen, ${state.games.length} Partien. ${$('versionTag').textContent}`;
+  $('backupReminder').value = String(state.settings.backupReminderDays);
+  if ($('backupReminder').selectedIndex < 0) $('backupReminder').value = '90';
+  $('aboutInfo').textContent = `Siedlerbuch – private Statistik für Siedler-Spielabende. Offline, ohne Login. ${state.members.length} Mitglieder, ${state.groups.length} Gruppen, ${state.games.length} Partien.`;
 }
 async function doExport(){
   const ok = await shareOrDownload(preparedBackup);
@@ -920,7 +1094,7 @@ $('gameGroup').addEventListener('change', () => {
   const grp = groupById($('gameGroup').value);
   if (!grp) return;
   if (editGameId){ draft.groupId = grp.id; }
-  else { applyGroupDefaults(grp); $('gameVp').value = draft.vpTarget; winnerManual = false; }
+  else { applyGroupDefaults(grp); $('gameVp').value = draft.vpTarget; winnerManual = false; openColorIdx = -1; }
   renderGameForm();
 });
 $('gameExpChips').addEventListener('click', e => {
@@ -930,6 +1104,7 @@ $('gameExpChips').addEventListener('click', e => {
 $('gamePickChips').addEventListener('click', e => {
   const ch = e.target.closest('.chip'); if (!ch) return;
   const mid = ch.dataset.value;
+  openColorIdx = -1;
   if (draft.players.some(p => p.memberId === mid)) draft.players = draft.players.filter(p => p.memberId !== mid);
   else {
     if (draft.players.length >= 6 && !confirm('Mehr als 6 Teilnehmer? Trotzdem hinzufügen?')) return;
@@ -942,15 +1117,22 @@ $('gamePlayers').addEventListener('input', e => {
   const p = draft.players[+row.dataset.i];
   if (e.target.dataset.f === 'points'){ p.points = parseIntSafe(e.target.value); if (!winnerManual){ draft.winnerId = autoWinner(); $('gameWinner').value = draft.winnerId; } updateWinnerHint(); }
 });
-$('gamePlayers').addEventListener('change', e => {
-  const row = e.target.closest('.pl'); if (!row) return;
-  if (e.target.dataset.f === 'color') draft.players[+row.dataset.i].color = e.target.value;
-});
 $('gamePlayers').addEventListener('click', e => {
+  const row = e.target.closest('.pl'); if (!row) return;
+  const i = +row.dataset.i;
+  const cb = e.target.closest('[data-act="color"]');
+  if (cb){ openColorIdx = openColorIdx === i ? -1 : i; renderGameForm(); return; }
+  const pick = e.target.closest('[data-color]');
+  if (pick){
+    const col = pick.dataset.color, other = draft.players.find((p, k) => k !== i && p.color === col);
+    if (other) other.color = draft.players[i].color;   // Farben tauschen statt doppelt vergeben
+    draft.players[i].color = col; openColorIdx = -1; renderGameForm(); return;
+  }
   const b = e.target.closest('[data-move]'); if (!b) return;
-  const i = +b.closest('.pl').dataset.i, j = i + (+b.dataset.move);
+  const j = i + (+b.dataset.move);
   if (j < 0 || j >= draft.players.length) return;
   [draft.players[i], draft.players[j]] = [draft.players[j], draft.players[i]];
+  openColorIdx = -1;
   renderGameForm();
 });
 $('gameLR').addEventListener('change', e => { draft.longestRoadId = e.target.value; });
@@ -961,12 +1143,14 @@ $('gameVp').addEventListener('input', e => { draft.vpTarget = parseIntSafe(e.tar
 $('statsMode').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; statsMode = b.dataset.mode; renderStats(); });
 ['statsGroup', 'statsYear', 'statsVariant', 'statsMember'].forEach(id => $(id).addEventListener('change', renderStats));
 $('statsContent').addEventListener('click', e => {
-  if (e.target.id !== 'btnShareRanking') return;
-  if (!preparedImage){ alert('Bild wird noch vorbereitet – bitte nochmals tippen.'); return; }
-  shareOrDownload(preparedImage);
+  const b = e.target.closest('[data-share]'); if (!b) return;
+  const f = b.dataset.share === 'pdf' ? preparedPdf : preparedImage;
+  if (!f){ alert('Datei wird noch vorbereitet – bitte nochmals tippen.'); return; }
+  shareOrDownload(f);
 });
 
 $('btnExport').addEventListener('click', doExport);
+$('backupReminder').addEventListener('change', async e => { state.settings.backupReminderDays = parseIntSafe(e.target.value) || 0; await save('settings'); });
 $('btnCsv').addEventListener('click', () => shareOrDownload(preparedCsv));
 $('btnImport').addEventListener('click', () => { $('importFile').value = ''; $('importFile').click(); });
 $('importFile').addEventListener('change', e => { const f = e.target.files && e.target.files[0]; if (f) doImport(f); });
