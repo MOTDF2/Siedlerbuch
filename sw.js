@@ -1,6 +1,6 @@
 /* index.html/manifest/Navigationen network-first mit no-store, Icons cache-first.
    Bei JEDER Auslieferung CACHE_NAME hochzählen. */
-const CACHE_NAME = 'siedlerbuch-v1';
+const CACHE_NAME = 'siedlerbuch-v2';
 const CORE = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
