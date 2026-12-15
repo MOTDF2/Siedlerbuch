@@ -43,5 +43,8 @@ Filter: Gruppe, Jahr, Variante (alle / nur Grundspiel / mit Erweiterung X).
 Gruppe: Kennzahlen, Rangliste (Siegquote), Verlaufsdiagramm (SVG), Startspielervorteil, Sonderkarten → Sieg, knappste Partien, Rangliste als PNG teilen.
 Mitglied: Kennzahlen, letzte 10, Serien, Startposition, Spielfarbe, Kopf an Kopf, Sonderkarten.
 
+## Icon
+v2 (15.12.2026): rote Siedlung auf Getreide-Hexfeld, blaues Meer. Selbst gezeichnet (Pillow-Skript, Entwürfe im Projektordner `siedlerbuch/icon-entwuerfe/`), kein offizielles Artwork.
+
 ## Offene Punkte / Ideen Version 2
 - Live-Würfeltracker, Spielabend-Modus, Elo-Wertung, Abzeichen, Foto vom Brett (eigener Object Store, ArrayBuffer).
