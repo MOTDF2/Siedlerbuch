@@ -59,7 +59,8 @@ v6: Info-Erklärung (details) unter «Mehr». Mitgliederliste: Elo über alle Pa
 - v3: Knappste Partien (Gruppe), Statistik nach Spielfarbe (Mitglied), «Letzte Partien»-Leiste, Version in der Kopfzeile, Gäste bei neuen Partien.
 
 ## Icon
-v2 (15.12.2026): rote Siedlung auf Getreide-Hexfeld, blaues Meer. Selbst gezeichnet (Pillow-Skript, Entwürfe im Projektordner `siedlerbuch/icon-entwuerfe/`), kein offizielles Artwork.
+v7 (15.12.2026): Rohstoffrad (5 Rohstoffe um rote Siedlung, blauer Hintergrund), mit Higgsfield (GPT Image 2.6) erzeugt, von Gregi gewählt (Quelle: Siedlerbuch.png, 1024 px).
+Früher v2: rote Siedlung auf Getreide-Hexfeld, blaues Meer. Selbst gezeichnet (Pillow-Skript, Entwürfe im Projektordner `siedlerbuch/icon-entwuerfe/`), kein offizielles Artwork.
 
 ## Offene Punkte / Ideen
 - Gruppenstatistik-Vorschläge (v3 genannt, nicht gebaut): Saison-/Jahressieger, Nemesis/Lieblingsgegner, Ø Siegerpunkte und Vorsprung, Partien pro Monat, Dauer nach Spieleranzahl, Variantenvergleich.
