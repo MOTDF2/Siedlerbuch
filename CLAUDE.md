@@ -24,7 +24,7 @@ PR per REST: `gh api repos/MOTDF2/siedlerbuch/pulls ...`, Merge per `gh api -X P
 - `games`: `[{id, date 'YYYY-MM-DD', groupId, expansions[], vpTarget, durationMin|null,
   players:[{memberId, color, points}], winnerId, longestRoadId, largestArmyId, notes, created, updated}]`
   – Reihenfolge von `players` = Sitzreihenfolge, Index 0 = Startspieler
-- `settings`: `{lastBackup, backupReminderDays}` – Erinnerung in Tagen, Standard 90, 0 = aus
+- `settings`: `{lastBackup, backupReminderDays, eloEnabled}` – Erinnerung in Tagen, Standard 90, 0 = aus; Elo-Anzeige Standard an
 Neue Felder immer optional (`Object.assign(createX(), alt)` in `normalize()`).
 
 ## Backup-Format
@@ -51,6 +51,9 @@ Mitglied-Auswahl: Optgroups «Aktiv» / «Archiviert». Titel Gruppenbild/-PDF e
 Teilen: beide Ansichten als PNG oder PDF. Statistik wird als «Blöcke» beschrieben (`blocksHTML` für Bildschirm, `drawReport` für Canvas); PDF = eigener Mini-Writer mit JPEG (DCTDecode), vorab erzeugt.
 Partienliste: Spieler auf zwei Zeilen (oben ceil(n/2)). Version nur unter «Mehr».
 
+## Elo (v5)
+Immer berechnet (`computeElo`, nicht gespeichert), über die gefilterten Partien chronologisch. Start 1000, K = 32, pro Duell K/(n-1); paarweise Duelle nach Schlussrang, gleicher Rang = Remis. Schalter unter «Mehr» blendet nur die Anzeige ein/aus. Gruppe: Elo-Rangliste mit ▲/▼ letzte Partie + Elo-Verlauf. Mitglied: aktuelle Elo, Veränderung, Rang, Höchst-/Tiefstwert, Verlauf.
+
 ## Bewusst entfernt (nicht wieder einbauen)
 - v3: Knappste Partien (Gruppe), Statistik nach Spielfarbe (Mitglied), «Letzte Partien»-Leiste, Version in der Kopfzeile, Gäste bei neuen Partien.
 
@@ -58,5 +61,5 @@ Partienliste: Spieler auf zwei Zeilen (oben ceil(n/2)). Version nur unter «Mehr
 v2 (15.12.2026): rote Siedlung auf Getreide-Hexfeld, blaues Meer. Selbst gezeichnet (Pillow-Skript, Entwürfe im Projektordner `siedlerbuch/icon-entwuerfe/`), kein offizielles Artwork.
 
 ## Offene Punkte / Ideen
-- Gruppenstatistik-Vorschläge (v3 genannt, nicht gebaut; Elo von Gregi nicht gewünscht): Saison-/Jahressieger, Nemesis/Lieblingsgegner, Ø Siegerpunkte und Vorsprung, Partien pro Monat, Dauer nach Spieleranzahl, Variantenvergleich.
+- Gruppenstatistik-Vorschläge (v3 genannt, nicht gebaut): Saison-/Jahressieger, Nemesis/Lieblingsgegner, Ø Siegerpunkte und Vorsprung, Partien pro Monat, Dauer nach Spieleranzahl, Variantenvergleich.
 - Live-Würfeltracker, Spielabend-Modus, Elo-Wertung, Abzeichen, Foto vom Brett (eigener Object Store, ArrayBuffer).
