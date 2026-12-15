@@ -694,7 +694,9 @@ function fillStatsFilters(){
   if ($('statsVariant').selectedIndex < 0) $('statsVariant').value = '';
   const mv = $('statsMember').value;
   const members = [...state.members].sort((a, b) => a.name.localeCompare(b.name, 'de'));
-  $('statsMember').innerHTML = members.map(m => `<option value="${m.id}">${esc(m.name)}${m.archived ? ' (archiviert)' : ''}</option>`).join('');
+  const opt = m => `<option value="${m.id}">${esc(m.name)}</option>`;
+  const act = members.filter(m => !m.archived), arch = members.filter(m => m.archived);
+  $('statsMember').innerHTML = arch.length ? `<optgroup label="Aktiv">${act.map(opt).join('')}</optgroup><optgroup label="Archiviert">${arch.map(opt).join('')}</optgroup>` : act.map(opt).join('');
   $('statsMember').value = mv; if ($('statsMember').selectedIndex < 0) $('statsMember').selectedIndex = 0;
   $('statsMember').hidden = statsMode !== 'member';
 }
@@ -713,7 +715,7 @@ function rankIn(g, mid){
 }
 
 function memberStats(mid, games){
-  const s = { played: 0, wins: 0, pts: 0, deficit: 0, rankSum: 0, lr: 0, lrWins: 0, la: 0, laWins: 0, seats: {}, bestStreak: 0, curStreak: 0, h2h: {} };
+  const s = { results: [], played: 0, wins: 0, pts: 0, deficit: 0, rankSum: 0, lr: 0, lrWins: 0, la: 0, laWins: 0, seats: {}, bestStreak: 0, curStreak: 0, h2h: {} };
   let streak = 0;
   games.forEach(g => {
     const idx = g.players.findIndex(p => p.memberId === mid);
@@ -729,6 +731,7 @@ function memberStats(mid, games){
     const seat = idx + 1;
     s.seats[seat] = s.seats[seat] || { n: 0, w: 0 }; s.seats[seat].n++; if (win) s.seats[seat].w++;
     streak = win ? streak + 1 : 0; s.bestStreak = Math.max(s.bestStreak, streak);
+    s.results.push(win);
     g.players.forEach(o => {
       if (o.memberId === mid) return;
       const h = s.h2h[o.memberId] = s.h2h[o.memberId] || { n: 0, ahead: 0, behind: 0 };
@@ -769,7 +772,6 @@ function groupStats(games){
 
 /* ---- Blöcke: eine Beschreibung für Bildschirm, Bild und PDF ---- */
 const cell = (v, o) => Object.assign({ v: String(v) }, o || {});
-function pctCount(k, n){ return n ? `${k} (${fmtPct(k / n)})` : '–'; }
 
 function blocksHTML(blocks){
   return blocks.map(b => {
@@ -780,7 +782,7 @@ function blocksHTML(blocks){
       const td = (c, i) => {
         const x = typeof c === 'object' ? c : cell(c);
         const cls = [(b.align || [])[i] === 'r' ? 'num' : '', x.c || ''].filter(Boolean).join(' ');
-        const inner = x.bar != null ? `<div class="row" style="gap:6px"><div style="flex:1">${rateBar(x.bar)}</div><span class="small">${esc(x.v)}</span></div>` : esc(x.v);
+        const inner = x.dots ? `<span style="white-space:nowrap">${x.dots.map(w => `<span class="dot" style="width:11px;height:11px;margin-right:3px;border:0;background:${w ? '#2E7D32' : '#D9CFC2'}"></span>`).join('')}</span>` : x.bar != null ? `<div class="row" style="gap:6px"><div style="flex:1">${rateBar(x.bar)}</div><span class="small">${esc(x.v)}</span></div>` : esc(x.v);
         return `<td${cls ? ` class="${cls}"` : ''}>${inner}</td>`;
       };
       return `<div class="card">${b.title ? `<h3 style="margin-top:0">${esc(b.title)}</h3>` : ''}<table>
@@ -833,7 +835,7 @@ function drawReport(title, sub, blocks){
     const ncol = (b.head || b.rows[0] || []).length;
     const widths = new Array(ncol).fill(30);
     c.font = font(400, 15);
-    [b.head || []].concat(b.rows).forEach(r => r.forEach((x, i) => { widths[i] = Math.max(widths[i], c.measureText(txt(x)).width + 18 + (typeof x === 'object' && x.bar != null ? 70 : 0)); }));
+    [b.head || []].concat(b.rows).forEach(r => r.forEach((x, i) => { widths[i] = Math.max(widths[i], (typeof x === 'object' && x.dots ? x.dots.length * 16 : c.measureText(txt(x)).width) + 18 + (typeof x === 'object' && x.bar != null ? 70 : 0)); }));
     const avail = W - 2 * P - 8, sum = widths.reduce((a, v) => a + v, 0);
     const f = avail / sum; const xs = []; let acc = P + 4; widths.forEach(w => { xs.push(acc); acc += w * f; });
     const colW = i => widths[i] * f - 10;
@@ -843,6 +845,10 @@ function drawReport(title, sub, blocks){
       c.fillStyle = color || '#2B2420';
       let s = txt(x);
       while (s.length > 1 && c.measureText(s).width > colW(i)) s = s.slice(0, -2) + '…';
+      if (typeof x === 'object' && x.dots){
+        x.dots.forEach((w, k) => { c.fillStyle = w ? '#2E7D32' : '#D9CFC2'; c.beginPath(); c.arc(xs[i] + 6 + k * 16, yy - 5, 6, 0, Math.PI * 2); c.fill(); });
+        return;
+      }
       if (typeof x === 'object' && x.bar != null){
         const bx = xs[i], bw = 60;
         c.fillStyle = '#E6DDD0'; c.fillRect(bx, yy - 11, bw, 9); c.fillStyle = '#B5652D'; c.fillRect(bx, yy - 11, Math.max(2, bw * x.bar), 9);
@@ -930,6 +936,14 @@ function renderStats(){
   if (statsMode === 'group') renderGroupStats(games, out); else renderMemberStats(games, out);
 }
 
+function formOf(s){
+  const last = s.results.slice(-10);
+  const fr = last.length ? last.filter(Boolean).length / last.length : NaN, total = s.played ? s.wins / s.played : NaN;
+  const tone = fr > total + 1e-9 ? { c: 'good' } : fr < total - 1e-9 ? { c: 'bad' } : {};
+  return { last, fr, total, tone };
+}
+const pctOnly = (k, n) => n ? fmtPct(k / n) : '–';
+
 function renderGroupStats(games, out){
   const s = groupStats(games);
   const blocks = [];
@@ -938,6 +952,9 @@ function renderGroupStats(games, out){
     rows: s.rows.map((r, i) => [i + 1, r.name + (i === 0 ? ' 🏆' : ''), r.played, r.wins, cell(fmtPct(r.rate), { bar: r.rate }), fmtNum(r.avg)]),
     note: 'Sortiert nach Siegquote. Bei wenigen Partien ist die Quote wenig aussagekräftig.' });
   blocks.push({ t: 'html', html: cumulativeChart(games, s.rows) });
+  blocks.push({ t: 'table', title: 'Form (letzte 10 Partien)', head: ['Name', 'Verlauf', 'Form', 'Gesamt'], align: ['l', 'l', 'r', 'r'],
+    rows: s.rows.map(r => { const f = formOf(s.per[r.id]); return [r.name, cell('', { dots: f.last }), cell(fmtPct(f.fr), f.tone), fmtPct(f.total)]; }),
+    note: 'Verlauf: grün = Sieg, älteste links. Form = Siegquote der letzten 10 eigenen Partien; grün = besser, rot = schlechter als gesamt.' });
   const ranksHead = []; for (let r = 1; r <= s.maxN; r++) ranksHead.push(r + '.');
   blocks.push({ t: 'table', title: 'Startposition → Schlussrang', head: ['Start', 'Part.'].concat(ranksHead), align: ['l', 'r'].concat(ranksHead.map(() => 'r')),
     rows: s.pos.filter(p => p.n).map(p => {
@@ -948,18 +965,19 @@ function renderGroupStats(games, out){
     note: 'Anteil der Partien, in denen die jeweilige Startposition auf diesem Rang endete. Rang 1 = Sieger, übrige nach Punkten.' });
   const sk = s.sk;
   blocks.push({ t: 'table', title: 'Sonderkarten und Sieg', head: ['', 'vergeben', 'Inhaber gewinnt'], align: ['l', 'r', 'r'], rows: [
-    ['🛤️ Längste Handelsstrasse', `${sk.lrGames} von ${s.total}`, pctCount(sk.lrWin, sk.lrGames)],
-    ['⚔️ Grösste Rittermacht', `${sk.laGames} von ${s.total}`, pctCount(sk.laWin, sk.laGames)],
-    ['Beide beim selben Spieler', `${sk.both} von ${s.total}`, pctCount(sk.bothWin, sk.both)],
-    ['Sieger ohne Sonderkarte', '', pctCount(sk.noneWin, s.total)]
-  ] });
+    ['🛤️ Längste Handelsstrasse', pctOnly(sk.lrGames, s.total), pctOnly(sk.lrWin, sk.lrGames)],
+    ['⚔️ Grösste Rittermacht', pctOnly(sk.laGames, s.total), pctOnly(sk.laWin, sk.laGames)],
+    ['Beide beim selben Spieler', pctOnly(sk.both, s.total), pctOnly(sk.bothWin, sk.both)],
+    ['Sieger ohne Sonderkarte', '', pctOnly(sk.noneWin, s.total)]
+  ], note: '«vergeben» = Anteil der Partien; «Inhaber gewinnt» = Anteil davon, in denen der Inhaber siegte.' });
   const holders = s.rows.map(r => ({ r, m: s.per[r.id] })).filter(x => x.m.lr || x.m.la)
     .sort((a, b) => (b.m.lr + b.m.la) - (a.m.lr + a.m.la));
   if (holders.length) blocks.push({ t: 'table', title: 'Sonderkarten pro Spieler', head: ['Name', '🛤️', 'davon Siege', '⚔️', 'davon Siege'], align: ['l', 'r', 'r', 'r', 'r'],
-    rows: holders.map(({ r, m }) => [r.name, `${m.lr} (${fmtPct(m.lr / m.played)})`, pctCount(m.lrWins, m.lr), `${m.la} (${fmtPct(m.la / m.played)})`, pctCount(m.laWins, m.la)]),
-    note: 'Anzahl (Anteil der eigenen Partien) und wie oft die Karte zum Sieg reichte.' });
+    rows: holders.map(({ r, m }) => [r.name, pctOnly(m.lr, m.played), pctOnly(m.lrWins, m.lr), pctOnly(m.la, m.played), pctOnly(m.laWins, m.la)]),
+    note: 'Anteil der eigenen Partien mit der Karte und davon gewonnen.' });
   out.innerHTML = shareBar + blocksHTML(blocks);
-  prepareReport('Gruppenstatistik', filterLabel() + ` · ${s.total} Partien`, blocks, 'siedlerbuch-gruppe');
+  const grpSel = groupById($('statsGroup').value);
+  prepareReport('Gruppenstatistik – ' + (grpSel ? grpSel.name : 'Alle Gruppen'), filterLabel() + ` · ${s.total} Partien`, blocks, 'siedlerbuch-gruppe');
 }
 
 function renderMemberStats(games, out){
@@ -974,18 +992,27 @@ function renderMemberStats(games, out){
   blocks.push({ t: 'table', title: 'Siegesserie', align: ['l', 'r'], rows: [
     ['Aktuelle Siegesserie', s.curStreak + (s.curStreak === 1 ? ' Sieg' : ' Siege')],
     ['Beste Siegesserie', s.bestStreak + (s.bestStreak === 1 ? ' Sieg' : ' Siege')]] });
+  const f = formOf(s);
+  blocks.push({ t: 'table', title: `Form (letzte ${f.last.length} Partien)`, align: ['l', 'r'], rows: [
+    ['Verlauf', cell('', { dots: f.last })],
+    ['Siegquote Form', cell(fmtPct(f.fr), f.tone)],
+    ['Siegquote gesamt', fmtPct(f.total)]],
+    note: 'Grün = Sieg, älteste links. Form grün = besser, rot = schlechter als gesamt.' });
   blocks.push({ t: 'table', title: 'Nach Startposition', head: ['Platz', 'Part.', 'Siege', 'Quote'], align: ['l', 'r', 'r', 'l'],
     rows: Object.keys(s.seats).sort((a, b) => a - b).map(k => { const v = s.seats[k]; return [k === '1' ? '1 (Start)' : k, v.n, v.w, cell(fmtPct(v.w / v.n), { bar: v.w / v.n })]; }) });
-  const h2h = Object.entries(s.h2h).sort((a, b) => b[1].n - a[1].n);
+  const h2h = Object.entries(s.h2h).sort((a, b) => (b[1].ahead / b[1].n - a[1].ahead / a[1].n) || (b[1].n - a[1].n));
+  const toneHigh = r => r > 0.5 + 1e-9 ? { c: 'good' } : r < 0.5 - 1e-9 ? { c: 'bad' } : {};
+  const toneLow = r => r < 0.5 - 1e-9 ? { c: 'good' } : r > 0.5 + 1e-9 ? { c: 'bad' } : {};
   if (h2h.length) blocks.push({ t: 'table', title: 'Kopf an Kopf', head: ['Gegen', 'Part.', 'vorne', 'hinten'], align: ['l', 'r', 'r', 'r'],
     rows: h2h.map(([id, v]) => {
-      const tone = v.ahead > v.behind ? { c: 'good' } : v.ahead < v.behind ? { c: 'bad' } : {};
-      return [memberName(id), v.n, cell(`${fmtPct(v.ahead / v.n)} (${v.ahead})`, tone), `${fmtPct(v.behind / v.n)} (${v.behind})`];
+      const a = v.ahead / v.n, b = v.behind / v.n;
+      return [cell(memberName(id), toneHigh(a)), v.n, cell(`${fmtPct(a)} (${v.ahead})`, toneHigh(a)), cell(`${fmtPct(b)} (${v.behind})`, toneLow(b))];
     }),
-    note: '«vorne» = besserer Schlussrang (Sieger vor allen, übrige nach Punkten). Grün = häufiger vorne, Rot = häufiger hinten.' });
+    note: '«vorne» = besserer Schlussrang. Sortiert nach «vorne». Grün/Rot = über/unter 50%.' });
   blocks.push({ t: 'table', title: 'Sonderkarten', head: ['', 'erhalten', 'davon Siege'], align: ['l', 'r', 'r'], rows: [
-    ['🛤️ Längste Handelsstrasse', `${s.lr} (${fmtPct(s.lr / s.played)})`, pctCount(s.lrWins, s.lr)],
-    ['⚔️ Grösste Rittermacht', `${s.la} (${fmtPct(s.la / s.played)})`, pctCount(s.laWins, s.la)]] });
+    ['🛤️ Längste Handelsstrasse', pctOnly(s.lr, s.played), pctOnly(s.lrWins, s.lr)],
+    ['⚔️ Grösste Rittermacht', pctOnly(s.la, s.played), pctOnly(s.laWins, s.la)]],
+    note: '«erhalten» = Anteil der eigenen Partien; «davon Siege» = Anteil davon gewonnen.' });
   out.innerHTML = shareBar + blocksHTML(blocks);
   prepareReport('Statistik ' + m.name, filterLabel() + ` · ${s.played} Partien`, blocks, 'siedlerbuch-' + m.name.toLowerCase().replace(/[^a-z0-9äöü]+/g, '-'));
 }
