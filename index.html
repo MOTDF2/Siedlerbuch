@@ -83,7 +83,7 @@ th,td{padding:7px 4px; text-align:left; border-bottom:1px solid var(--line);}
 th{font-size:12px; color:var(--muted); font-weight:600;}
 td.num,th.num{text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap;}
 .bar{height:10px; border-radius:5px; background:var(--accent); min-width:2px;}
-.barwrap{background:var(--line); border-radius:5px; overflow:hidden;}
+.barwrap{background:var(--line); border-radius:5px; overflow:hidden; min-width:40px;}
 .banner{background:#FFF4D6; border:1px solid #EAD08A; border-radius:12px; padding:10px 12px; margin:8px 0; font-size:14px;}
 .legend{display:flex; flex-wrap:wrap; gap:4px 12px; font-size:13px; margin-top:6px;}
 svg text{font-family:inherit;}
@@ -176,6 +176,13 @@ h2.sec{font-size:14px; color:var(--muted); text-transform:uppercase; letter-spac
       <button class="btn" id="btnImport">Backup wiederherstellen</button>
       <input type="file" id="importFile" class="hidden-file" accept="application/json,.json">
       <div class="muted small">Die Daten liegen nur auf diesem Gerät. Beim Löschen der App vom Homescreen gehen sie verloren. Backup regelmässig erstellen und z.&nbsp;B. in der Dateien-App oder per Mail sichern.</div>
+    </div>
+    <h2>Statistik</h2>
+    <div class="card">
+      <label class="row" style="color:var(--text);font-size:16px;margin:0;">
+        <input type="checkbox" id="eloEnabled" style="width:auto;"> Elo-Wertung anzeigen
+      </label>
+      <div class="muted small" style="margin-top:6px">Die Elo-Zahl wird immer im Hintergrund berechnet, der Schalter blendet nur die Anzeige ein oder aus. Start 1000; jede Partie zählt als Duelle aller Spieler gegeneinander nach Schlussrang.</div>
     </div>
     <h2>Export</h2>
     <div class="card">
@@ -315,7 +322,7 @@ const createGroup = () => ({ id: '', name: '', memberIds: [], vpTarget: 10, expa
 const createPlayer = () => ({ memberId: '', color: '', points: null });
 const createGame = () => ({ id: '', date: '', groupId: '', expansions: [], vpTarget: 10, durationMin: null,
   players: [], winnerId: '', longestRoadId: '', largestArmyId: '', notes: '', created: '', updated: '' });
-const createSettings = () => ({ lastBackup: '', backupReminderDays: 90 });
+const createSettings = () => ({ lastBackup: '', backupReminderDays: 90, eloEnabled: true });
 
 const state = { members: [], groups: [], games: [], settings: createSettings() };
 
@@ -341,6 +348,7 @@ function normalize(){
   });
   state.settings = Object.assign(createSettings(), state.settings || {});
   if (typeof state.settings.backupReminderDays !== 'number') state.settings.backupReminderDays = 90;
+  if (typeof state.settings.eloEnabled !== 'boolean') state.settings.eloEnabled = true;
 }
 
 async function load(){
@@ -936,6 +944,49 @@ function renderStats(){
   if (statsMode === 'group') renderGroupStats(games, out); else renderMemberStats(games, out);
 }
 
+/* ===== Elo (immer berechnet, Anzeige schaltbar) =====
+   Start 1000. Jede Partie = Duelle aller Spieler paarweise nach Schlussrang
+   (besserer Rang = Sieg, gleicher Rang = Remis). K = 32, pro Duell K/(n-1). */
+const ELO_START = 1000, ELO_K = 32;
+function computeElo(games){
+  const r = {}, last = {}, hist = {}, peak = {}, low = {};
+  games.forEach((g, gi) => {
+    const ps = g.players.map(p => p.memberId);
+    ps.forEach(id => { if (r[id] == null){ r[id] = ELO_START; hist[id] = [[gi, ELO_START]]; peak[id] = low[id] = ELO_START; } });
+    if (ps.length < 2) return;
+    const k = ELO_K / (ps.length - 1), rank = {}, d = {};
+    ps.forEach(id => { rank[id] = rankIn(g, id); d[id] = 0; });
+    for (let i = 0; i < ps.length; i++) for (let j = i + 1; j < ps.length; j++){
+      const a = ps[i], b = ps[j];
+      const ea = 1 / (1 + Math.pow(10, (r[b] - r[a]) / 400));
+      const sa = rank[a] < rank[b] ? 1 : rank[a] > rank[b] ? 0 : 0.5;
+      d[a] += k * (sa - ea); d[b] -= k * (sa - ea);
+    }
+    ps.forEach(id => { r[id] += d[id]; last[id] = d[id]; hist[id].push([gi + 1, r[id]]); peak[id] = Math.max(peak[id], r[id]); low[id] = Math.min(low[id], r[id]); });
+  });
+  return { r, last, hist, peak, low };
+}
+const fmtElo = v => isFinite(v) ? String(Math.round(v)) : '–';
+function fmtDelta(v){ if (!isFinite(v)) return cell('–'); const n = Math.round(v); return n > 0 ? cell('▲ ' + n, { c: 'good' }) : n < 0 ? cell('▼ ' + Math.abs(n), { c: 'bad' }) : cell('± 0'); }
+function eloChart(games, elo, ids, title){
+  ids = ids.filter(id => elo.hist[id]).slice(0, 8);
+  if (games.length < 2 || !ids.length) return '';
+  const W = 340, H = 180, P = { l: 34, r: 8, t: 8, b: 22 };
+  const all = ids.flatMap(id => elo.hist[id].map(p => p[1]));
+  let minY = Math.floor((Math.min(...all) - 5) / 10) * 10, maxY = Math.ceil((Math.max(...all) + 5) / 10) * 10;
+  if (maxY - minY < 40){ minY -= 20; maxY += 20; }
+  const x = v => P.l + v / games.length * (W - P.l - P.r), y = v => H - P.b - (v - minY) / (maxY - minY) * (H - P.t - P.b);
+  let svg = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Elo-Verlauf">`;
+  [minY, Math.round((minY + maxY) / 2), maxY].forEach(t => { svg += `<line x1="${P.l}" x2="${W - P.r}" y1="${y(t)}" y2="${y(t)}" stroke="#E6DDD0"/><text x="${P.l - 5}" y="${y(t) + 4}" font-size="10" text-anchor="end" fill="#7A6E64">${t}</text>`; });
+  if (minY < ELO_START && maxY > ELO_START) svg += `<line x1="${P.l}" x2="${W - P.r}" y1="${y(ELO_START)}" y2="${y(ELO_START)}" stroke="#B9AE9F" stroke-dasharray="3 3"/>`;
+  svg += `<text x="${W - P.r}" y="${H - 6}" font-size="10" text-anchor="end" fill="#7A6E64">Partie ${games.length}</text>`;
+  const series = ids.map((id, i) => ({ id, color: ids.length === 1 ? '#B5652D' : CHART_COLORS[i % CHART_COLORS.length] }));
+  series.forEach(s => { svg += `<polyline fill="none" stroke="${s.color}" stroke-width="2.2" stroke-linejoin="round" points="${elo.hist[s.id].map(p => x(p[0]).toFixed(1) + ',' + y(p[1]).toFixed(1)).join(' ')}"/>`; });
+  svg += '</svg>';
+  const legend = ids.length > 1 ? '<div class="legend">' + series.map(s => `<span class="row" style="gap:4px"><span class="dot" style="background:${s.color};border:0"></span>${esc(memberName(s.id))}</span>`).join('') + '</div>' : '';
+  return `<div class="card"><h3 style="margin-top:0">${esc(title)}</h3>${svg}${legend}</div>`;
+}
+
 function formOf(s){
   const last = s.results.slice(-10);
   const fr = last.length ? last.filter(Boolean).length / last.length : NaN, total = s.played ? s.wins / s.played : NaN;
@@ -951,6 +1002,14 @@ function renderGroupStats(games, out){
   blocks.push({ t: 'table', title: 'Rangliste', head: ['#', 'Name', 'Part.', 'Siege', 'Quote', 'Ø SP'], align: ['l', 'l', 'r', 'r', 'l', 'r'],
     rows: s.rows.map((r, i) => [i + 1, r.name + (i === 0 ? ' 🏆' : ''), r.played, r.wins, cell(fmtPct(r.rate), { bar: r.rate }), fmtNum(r.avg)]),
     note: 'Sortiert nach Siegquote. Bei wenigen Partien ist die Quote wenig aussagekräftig.' });
+  const elo = computeElo(games);
+  if (state.settings.eloEnabled){
+    const er = s.rows.map(r => r.id).sort((a, b) => elo.r[b] - elo.r[a]);
+    blocks.push({ t: 'table', title: 'Elo-Rangliste', head: ['#', 'Name', 'Elo', 'letzte Partie', 'Part.'], align: ['l', 'l', 'r', 'r', 'r'],
+      rows: er.map((id, i) => [i + 1, memberName(id), fmtElo(elo.r[id]), fmtDelta(elo.last[id]), s.per[id].played]),
+      note: 'Start 1000. Jede Partie zählt als Duelle aller Spieler nach Schlussrang. ▲/▼ = Veränderung durch die letzte eigene Partie.' });
+    blocks.push({ t: 'html', html: eloChart(games, elo, er, 'Elo-Verlauf') });
+  }
   blocks.push({ t: 'html', html: cumulativeChart(games, s.rows) });
   blocks.push({ t: 'table', title: 'Form (letzte 10 Partien)', head: ['Name', 'Verlauf', 'Form', 'Gesamt'], align: ['l', 'l', 'r', 'r'],
     rows: s.rows.map(r => { const f = formOf(s.per[r.id]); return [r.name, cell('', { dots: f.last }), cell(fmtPct(f.fr), f.tone), fmtPct(f.total)]; }),
@@ -992,6 +1051,17 @@ function renderMemberStats(games, out){
   blocks.push({ t: 'table', title: 'Siegesserie', align: ['l', 'r'], rows: [
     ['Aktuelle Siegesserie', s.curStreak + (s.curStreak === 1 ? ' Sieg' : ' Siege')],
     ['Beste Siegesserie', s.bestStreak + (s.bestStreak === 1 ? ' Sieg' : ' Siege')]] });
+  if (state.settings.eloEnabled){
+    const elo = computeElo(games);
+    const order = Object.keys(elo.r).sort((a, b) => elo.r[b] - elo.r[a]);
+    blocks.push({ t: 'table', title: 'Elo', align: ['l', 'r'], rows: [
+      ['Aktuelle Elo', fmtElo(elo.r[mid])],
+      ['Veränderung letzte Partie', fmtDelta(elo.last[mid])],
+      ['Rang in dieser Auswahl', `${order.indexOf(mid) + 1} von ${order.length}`],
+      ['Höchstwert', fmtElo(elo.peak[mid])],
+      ['Tiefstwert', fmtElo(elo.low[mid])]] });
+    blocks.push({ t: 'html', html: eloChart(games, elo, [mid], 'Elo-Verlauf') });
+  }
   const f = formOf(s);
   blocks.push({ t: 'table', title: `Form (letzte ${f.last.length} Partien)`, align: ['l', 'r'], rows: [
     ['Verlauf', cell('', { dots: f.last })],
@@ -1057,6 +1127,7 @@ function renderMore(){
   const lb = state.settings.lastBackup;
   $('lastBackupInfo').textContent = lb ? 'Letztes Backup: ' + new Date(lb).toLocaleString('de-CH', { dateStyle: 'medium', timeStyle: 'short' }) : 'Noch kein Backup erstellt.';
   $('backupReminder').value = String(state.settings.backupReminderDays);
+  $('eloEnabled').checked = !!state.settings.eloEnabled;
   if ($('backupReminder').selectedIndex < 0) $('backupReminder').value = '90';
   $('aboutInfo').textContent = `Siedlerbuch – private Statistik für Siedler-Spielabende. Offline, ohne Login. ${state.members.length} Mitglieder, ${state.groups.length} Gruppen, ${state.games.length} Partien.`;
 }
@@ -1177,6 +1248,7 @@ $('statsContent').addEventListener('click', e => {
 });
 
 $('btnExport').addEventListener('click', doExport);
+$('eloEnabled').addEventListener('change', async e => { state.settings.eloEnabled = e.target.checked; await save('settings'); });
 $('backupReminder').addEventListener('change', async e => { state.settings.backupReminderDays = parseIntSafe(e.target.value) || 0; await save('settings'); });
 $('btnCsv').addEventListener('click', () => shareOrDownload(preparedCsv));
 $('btnImport').addEventListener('click', () => { $('importFile').value = ''; $('importFile').click(); });
