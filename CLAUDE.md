@@ -53,6 +53,7 @@ Partienliste: Spieler auf zwei Zeilen (oben ceil(n/2)). Version nur unter «Mehr
 
 ## Elo (v5)
 Immer berechnet (`computeElo`, nicht gespeichert), über die gefilterten Partien chronologisch. Start 1000, K = 32, pro Duell K/(n-1); paarweise Duelle nach Schlussrang, gleicher Rang = Remis. Schalter unter «Mehr» blendet nur die Anzeige ein/aus. Gruppe: Elo-Rangliste mit ▲/▼ letzte Partie + Elo-Verlauf. Mitglied: aktuelle Elo, Veränderung, Rang, Höchst-/Tiefstwert, Verlauf.
+v6: Info-Erklärung (details) unter «Mehr». Mitgliederliste: Elo über alle Partien in Klammern. Partie-Formular: Elo über alle Partien der Gruppe (Entwurf an Datumsposition, `draftElo`); neu = Elo vorher beim Namen, bearbeiten = Elo nachher; aufklappbare Tabelle vorher/Veränderung/nachher (erst wenn alle Punkte + Sieger). Partienliste: ▲/▼ pro Spieler (pro Gruppe gerechnet, `computeElo().byGame`). Elo-Tabellen sind Blöcke und daher im Bild/PDF; `eloEnabled` liegt in `settings` und ist im Backup.
 
 ## Bewusst entfernt (nicht wieder einbauen)
 - v3: Knappste Partien (Gruppe), Statistik nach Spielfarbe (Mitglied), «Letzte Partien»-Leiste, Version in der Kopfzeile, Gäste bei neuen Partien.
