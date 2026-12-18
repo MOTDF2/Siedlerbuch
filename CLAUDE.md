@@ -51,6 +51,13 @@ Mitglied-Auswahl: Optgroups «Aktiv» / «Archiviert». Titel Gruppenbild/-PDF e
 Teilen: beide Ansichten als PNG oder PDF. Statistik wird als «Blöcke» beschrieben (`blocksHTML` für Bildschirm, `drawReport` für Canvas); PDF = eigener Mini-Writer mit JPEG (DCTDecode), vorab erzeugt.
 Partienliste: Spieler auf zwei Zeilen (oben ceil(n/2)). Version nur unter «Mehr».
 
+## Spontane Partien (v8)
+- Partie mit `groupId: ''` = spontan (kein Datenumbau). Tipp auf + öffnet Auswahlfenster: «Spontane Partie» zuoberst, darunter Gruppen nach zuletzt gespielt.
+- Gruppe ist in der Maske nur Text, nicht änderbar. Ausnahme: spontane Partie beim Bearbeiten «Einer Gruppe zuweisen» (nicht umkehrbar; Nicht-Mitglieder bleiben als Gast).
+- Spontan: alle aktiven Mitglieder wählbar + «+ Neues Mitglied» (nur Name) direkt in der Maske.
+- Filter Partien/Statistik: Option «Spontane Partien» (`__spontan`); «Alle Gruppen» enthält sie.
+- Elo spontaner Partien: über alle Partien (Formular und ▲/▼ in der Liste).
+
 ## Elo (v5)
 Immer berechnet (`computeElo`, nicht gespeichert), über die gefilterten Partien chronologisch. Start 1000, K = 32, pro Duell K/(n-1); paarweise Duelle nach Schlussrang, gleicher Rang = Remis. Schalter unter «Mehr» blendet nur die Anzeige ein/aus. Gruppe: Elo-Rangliste mit ▲/▼ letzte Partie + Elo-Verlauf. Mitglied: aktuelle Elo, Veränderung, Rang, Höchst-/Tiefstwert, Verlauf.
 v6: Info-Erklärung (details) unter «Mehr». Mitgliederliste: Elo über alle Partien in Klammern. Partie-Formular: Elo über alle Partien der Gruppe (Entwurf an Datumsposition, `draftElo`); neu = Elo vorher beim Namen, bearbeiten = Elo nachher; aufklappbare Tabelle vorher/Veränderung/nachher (erst wenn alle Punkte + Sieger). Partienliste: ▲/▼ pro Spieler (pro Gruppe gerechnet, `computeElo().byGame`). Elo-Tabellen sind Blöcke und daher im Bild/PDF; `eloEnabled` liegt in `settings` und ist im Backup.

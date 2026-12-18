@@ -113,6 +113,11 @@ body.locked{overflow:hidden;}
 .gp{display:grid; gap:2px 10px; margin-top:4px; font-size:14px;}
 .gp > span{overflow-wrap:anywhere;}
 .good{color:var(--green); font-weight:600;}
+.grouplabel{height:46px; display:flex; align-items:center; padding:0 12px; border:1px solid var(--line); border-radius:10px; background:var(--bg); font-weight:600; overflow:hidden; white-space:nowrap; text-overflow:ellipsis;}
+.pick{display:flex; align-items:center; justify-content:space-between; gap:10px;}
+.pick b{font-size:17px;}
+.pick.spontan{border-color:var(--accent); background:var(--accent-soft);}
+.newmem{display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px; margin-top:8px;}
 .elo-tag{font-size:12px; color:var(--muted); font-weight:400;}
 details.card summary{cursor:pointer; font-weight:600; list-style-position:inside;}
 details.card[open] summary{margin-bottom:6px;}
@@ -198,7 +203,7 @@ h2.sec{font-size:14px; color:var(--muted); text-transform:uppercase; letter-spac
       <p><b>Veränderung:</b> pro Duell <code>K × (S − E)</code> mit <code>K = 32 / (Anzahl Spieler − 1)</code>. Die Duelle einer Partie werden addiert. So bewegt sich jemand pro Partie höchstens um etwa 32 Punkte, egal wie viele mitspielen.</p>
       <p><b>Beispiel:</b> 4 Spieler, alle mit 1000. Der Sieger gewinnt 3 Duelle: 3 × 10,7 × 0,5 = <b>+16</b>. Rang 2: +5, Rang 3: −5, Rang 4: −16.</p>
       <p><b>Folgen:</b> Wer Stärkere schlägt, gewinnt mehr; wer gegen Schwächere verliert, verliert mehr. Die Summe aller Elo-Zahlen bleibt gleich.</p>
-      <p><b>Welche Partien zählen:</b> Statistik = die gewählten Filter (Gruppe, Jahr, Variante). Mitgliederliste = alle Partien. Partie-Formular und Partienliste (▲/▼) = alle Partien der jeweiligen Gruppe, in Datumsreihenfolge.</p>
+      <p><b>Welche Partien zählen:</b> Statistik = die gewählten Filter (Gruppe, Jahr, Variante). Mitgliederliste = alle Partien. Partie-Formular und Partienliste (▲/▼) = alle Partien der jeweiligen Gruppe, in Datumsreihenfolge; bei spontanen Partien alle Partien.</p>
     </details>
     <h2>Export</h2>
     <div class="card">
@@ -260,6 +265,16 @@ h2.sec{font-size:14px; color:var(--muted); text-transform:uppercase; letter-spac
   </div>
 </div>
 
+<!-- Sheet: Partie-Art wählen -->
+<div class="sheet" id="sheetPick" hidden>
+  <div class="sheet-head">
+    <button id="pickCancel">Abbrechen</button>
+    <h2>Neue Partie</h2>
+    <span style="width:70px"></span>
+  </div>
+  <div class="sheet-body"><div class="muted small" style="margin-top:12px">Gruppe wählen oder spontan spielen:</div><div id="pickList"></div></div>
+</div>
+
 <!-- Sheet: Partie -->
 <div class="sheet" id="sheetGame" hidden>
   <div class="sheet-head">
@@ -270,7 +285,12 @@ h2.sec{font-size:14px; color:var(--muted); text-transform:uppercase; letter-spac
   <div class="sheet-body">
     <div class="filters form2">
       <div><label for="gameDate">Datum</label><input type="date" id="gameDate"></div>
-      <div><label for="gameGroup">Gruppe</label><select id="gameGroup"></select></div>
+      <div><label>Gruppe</label><div class="grouplabel" id="gameGroupLabel"></div></div>
+    </div>
+    <div id="gameAssignWrap" hidden>
+      <label for="gameAssign">Einer Gruppe zuweisen</label>
+      <select id="gameAssign"></select>
+      <div class="muted small">Nur bei spontanen Partien möglich und nicht umkehrbar. Teilnehmer ausserhalb der Gruppe bleiben als Gast erhalten.</div>
     </div>
     <label>Spiel</label>
     <div class="muted small">Grundspiel, plus gewählte Erweiterungen:</div>
@@ -281,6 +301,13 @@ h2.sec{font-size:14px; color:var(--muted); text-transform:uppercase; letter-spac
     </div>
     <label>Teilnehmer in Sitzreihenfolge antippen, beginnend mit dem Startspieler</label>
     <div id="gamePickChips"></div>
+    <div id="newMemberWrap" hidden>
+      <button type="button" class="btn inline" id="btnNewMember" style="margin-top:6px">+ Neues Mitglied</button>
+      <div class="newmem" id="newMemberRow" hidden>
+        <input type="text" id="newMemberName" placeholder="Name" maxlength="40" autocomplete="off">
+        <button type="button" class="btn inline primary" id="newMemberAdd">Hinzufügen</button>
+      </div>
+    </div>
     <label>Reihenfolge, Farbe und Punkte</label>
     <div id="gamePlayers"></div>
     <details class="card" id="gameEloBox" hidden><summary id="gameEloSummary">Elo-Wertung dieser Partie</summary><div id="gameEloBody"></div></details>
@@ -533,20 +560,23 @@ async function deleteGroup(){
 
 /* ===== Partien ===== */
 function fillGroupSelect(sel, value, withAll, allLabel){
-  const opts = (withAll ? [`<option value="">${allLabel || 'Alle Gruppen'}</option>`] : [])
+  const opts = (withAll ? [`<option value="">${allLabel || 'Alle Gruppen'}</option>`, '<option value="__spontan">Spontane Partien</option>'] : [])
     .concat([...state.groups].sort((a, b) => a.name.localeCompare(b.name, 'de')).map(g => `<option value="${g.id}">${esc(g.name)}</option>`));
   if (!withAll && !state.groups.length) opts.push('<option value="">(ohne Gruppe)</option>');
   sel.innerHTML = opts.join('');
   sel.value = value || '';
   if (sel.selectedIndex < 0) sel.selectedIndex = 0;
 }
+const SPONTAN = '__spontan';
+const matchGroup = (g, f) => !f || (f === SPONTAN ? !g.groupId : g.groupId === f);
+const groupLabel = id => { const g = groupById(id); return g ? g.name : 'Spontan'; };
 function variantLabel(g){ return g.expansions.length ? g.expansions.join(', ') : 'Grundspiel'; }
 function sortedPlayers(g){ return [...g.players].sort((a, b) => (b.points || 0) - (a.points || 0)); }
 
 function renderGames(){
   fillGroupSelect($('gamesGroupFilter'), $('gamesGroupFilter').value, true);
   const f = $('gamesGroupFilter').value;
-  const games = state.games.filter(g => !f || g.groupId === f).sort((a, b) => (b.date + b.created).localeCompare(a.date + a.created));
+  const games = state.games.filter(g => matchGroup(g, f)).sort((a, b) => (b.date + b.created).localeCompare(a.date + a.created));
   // Backup-Erinnerung
   const lb = state.settings.lastBackup;
   const days = lb ? (Date.now() - new Date(lb).getTime()) / 864e5 : Infinity;
@@ -559,8 +589,10 @@ function renderGames(){
   if (!games.length){ list.innerHTML = '<div class="empty">Noch keine Partien.<br>Mit + die erste Partie erfassen.</div>'; return; }
   let eloByGame = {};
   if (state.settings.eloEnabled){
-    const byGrp = {};
-    [...state.games].sort((a, b) => (a.date + a.created).localeCompare(b.date + b.created)).forEach(g => { (byGrp[g.groupId] = byGrp[g.groupId] || []).push(g); });
+    const byGrp = {}, sorted = [...state.games].sort((a, b) => (a.date + a.created).localeCompare(b.date + b.created));
+    sorted.forEach(g => { if (g.groupId) (byGrp[g.groupId] = byGrp[g.groupId] || []).push(g); });
+    const allElo = computeElo(sorted).byGame;
+    sorted.forEach(g => { if (!g.groupId) eloByGame[g.id] = allElo[g.id]; });
     Object.values(byGrp).forEach(gs => Object.assign(eloByGame, computeElo(gs).byGame));
   }
   list.innerHTML = games.map(g => {
@@ -574,7 +606,7 @@ function renderGames(){
     }).join('');
     const cols = Math.max(1, Math.ceil(sp.length / 2));
     return `<div class="card tap" data-id="${g.id}">
-      <div class="row between"><b>${fmtDate(g.date)}</b><span class="muted small">${esc(grp ? grp.name : '')}</span></div>
+      <div class="row between"><b>${fmtDate(g.date)}</b><span class="muted small">${esc(grp ? grp.name : 'Spontan')}</span></div>
       <div class="gp" style="grid-template-columns:repeat(${cols},minmax(0,1fr))">${ps}</div>
       <div class="muted small">${esc(variantLabel(g))} · ${g.vpTarget} SP${g.durationMin ? ' · ' + g.durationMin + ' min' : ''}</div></div>`;
   }).join('');
@@ -584,23 +616,30 @@ let editGameId = null;
 let draft = null;            // Arbeitskopie der Partie im Formular
 let winnerManual = false;
 
-function openGame(id){
+function lastPlayed(gid){ return state.games.filter(g => g.groupId === gid).map(g => g.date + g.created).sort().pop() || ''; }
+function openPick(){
+  if (!state.members.length){ alert('Zuerst Mitglieder erfassen.'); showPage('members'); return; }
+  const grps = [...state.groups].sort((a, b) => lastPlayed(b.id).localeCompare(lastPlayed(a.id)) || a.name.localeCompare(b.name, 'de'));
+  $('pickList').innerHTML = `<div class="card tap pick spontan" data-gid=""><div><b>Spontane Partie</b><div class="muted small">ohne Gruppe, alle Mitglieder wählbar</div></div><span>›</span></div>` +
+    grps.map(g => { const lp = lastPlayed(g.id); return `<div class="card tap pick" data-gid="${g.id}"><div><b>${esc(g.name)}</b><div class="muted small">${g.memberIds.length} Mitglieder${lp ? ' · zuletzt ' + fmtDate(lp.slice(0, 10)) : ' · noch nie gespielt'}</div></div><span>›</span></div>`; }).join('');
+  openSheet('sheetPick');
+}
+function openGame(id, gid){
   if (!state.members.length){ alert('Zuerst Mitglieder erfassen.'); showPage('members'); return; }
   editGameId = id || null;
   if (id){ draft = JSON.parse(JSON.stringify(state.games.find(g => g.id === id))); winnerManual = true; }
   else {
     draft = createGame();
     draft.date = todayISO();
-    const lastGame = [...state.games].sort((a, b) => (b.date + b.created).localeCompare(a.date + a.created))[0];
-    const filterGrp = $('gamesGroupFilter').value;
-    const grp = groupById(filterGrp) || (lastGame && groupById(lastGame.groupId)) || state.groups[0];
-    if (grp) applyGroupDefaults(grp);
+    const grp = groupById(gid);
+    if (grp) applyGroupDefaults(grp); else { draft.groupId = ''; draft.vpTarget = 10; draft.expansions = []; draft.players = []; }
     winnerManual = false;
     openColorIdx = -1;
   }
+  $('newMemberRow').hidden = true; $('newMemberName').value = '';
   $('gameSheetTitle').textContent = id ? 'Partie bearbeiten' : 'Neue Partie';
   $('gameDate').value = draft.date;
-  fillGroupSelect($('gameGroup'), draft.groupId, false);
+  renderGroupLabel();
   $('gameVp').value = draft.vpTarget;
   $('gameDuration').value = draft.durationMin || '';
   $('gameNotes').value = draft.notes;
@@ -608,6 +647,13 @@ function openGame(id){
   $('gameEloBox').open = false;
   renderGameForm();
   openSheet('sheetGame');
+}
+function renderGroupLabel(){
+  $('gameGroupLabel').textContent = groupLabel(draft.groupId);
+  const canAssign = !!editGameId && !draft.groupId && state.groups.length > 0;
+  $('gameAssignWrap').hidden = !canAssign;
+  if (canAssign) $('gameAssign').innerHTML = '<option value="">– keine (spontan) –</option>' + [...state.groups].sort((a, b) => a.name.localeCompare(b.name, 'de')).map(g => `<option value="${g.id}">${esc(g.name)}</option>`).join('');
+  $('newMemberWrap').hidden = !!draft.groupId;
 }
 function applyGroupDefaults(grp){
   draft.groupId = grp.id;
@@ -630,7 +676,7 @@ function renderGameForm(){
   const grp = groupById(draft.groupId);
   const inGroup = grp ? grp.memberIds : [];
   const selected = draft.players.map(p => p.memberId);
-  const pool = state.members.filter(m => (inGroup.includes(m.id) && !m.archived) || selected.includes(m.id))
+  const pool = state.members.filter(m => ((grp ? inGroup.includes(m.id) : true) && !m.archived) || selected.includes(m.id))
     .sort((a, b) => a.name.localeCompare(b.name, 'de'));
   $('gamePickChips').innerHTML = pool.length ? pool.map(m => {
     const i = selected.indexOf(m.id);
@@ -675,7 +721,7 @@ function autoWinner(){
 function draftElo(){
   const key = g => g.date + (g.created || '~');
   const d = Object.assign({}, draft, { date: $('gameDate').value || draft.date });
-  const others = state.games.filter(g => g.groupId === d.groupId && g.id !== editGameId);
+  const others = state.games.filter(g => (d.groupId ? g.groupId === d.groupId : true) && g.id !== editGameId);
   const before = others.filter(g => key(g) < key(d)).sort((a, b) => key(a).localeCompare(key(b)));
   const eb = computeElo(before);
   const complete = d.players.length >= 2 && d.players.every(p => p.points != null) && !!d.winnerId;
@@ -716,7 +762,6 @@ function updateWinnerHint(){
 }
 async function saveGame(){
   draft.date = $('gameDate').value || todayISO();
-  draft.groupId = $('gameGroup').value;
   draft.vpTarget = parseIntSafe($('gameVp').value) || 10;
   draft.durationMin = parseIntSafe($('gameDuration').value);
   draft.notes = $('gameNotes').value.trim();
@@ -744,7 +789,7 @@ let preparedImage = null, preparedPdf = null, reportToken = 0;
 
 function statsGames(){
   const gid = $('statsGroup').value, year = $('statsYear').value, variant = $('statsVariant').value;
-  return state.games.filter(g => (!gid || g.groupId === gid) && (!year || g.date.startsWith(year)) &&
+  return state.games.filter(g => matchGroup(g, gid) && (!year || g.date.startsWith(year)) &&
     (!variant || (variant === '__base' ? !g.expansions.length : g.expansions.includes(variant))))
     .sort((a, b) => (a.date + a.created).localeCompare(b.date + b.created));
 }
@@ -769,7 +814,7 @@ function fillStatsFilters(){
 function filterLabel(){
   const grp = groupById($('statsGroup').value);
   const v = $('statsVariant').selectedOptions[0];
-  return [grp ? grp.name : 'Alle Gruppen', $('statsYear').value || 'alle Jahre', v ? v.text : ''].filter(Boolean).join(' · ');
+  return [grp ? grp.name : ($('statsGroup').value === SPONTAN ? 'Spontane Partien' : 'Alle Gruppen'), $('statsYear').value || 'alle Jahre', v ? v.text : ''].filter(Boolean).join(' · ');
 }
 
 /* Schlussrang: Sieger = 1, übrige nach Punkten (gleiche Punkte = gleicher Rang) */
@@ -1095,7 +1140,7 @@ function renderGroupStats(games, out){
     note: 'Anteil der eigenen Partien mit der Karte und davon gewonnen.' });
   out.innerHTML = shareBar + blocksHTML(blocks);
   const grpSel = groupById($('statsGroup').value);
-  prepareReport('Gruppenstatistik – ' + (grpSel ? grpSel.name : 'Alle Gruppen'), filterLabel() + ` · ${s.total} Partien`, blocks, 'siedlerbuch-gruppe');
+  prepareReport('Gruppenstatistik – ' + (grpSel ? grpSel.name : ($('statsGroup').value === SPONTAN ? 'Spontane Partien' : 'Alle Gruppen')), filterLabel() + ` · ${s.total} Partien`, blocks, 'siedlerbuch-gruppe');
 }
 
 function renderMemberStats(games, out){
@@ -1160,7 +1205,7 @@ function prepareExports(){
   const lines = [head.join(';')];
   [...state.games].sort((a, b) => a.date.localeCompare(b.date)).forEach(g => g.players.forEach((p, i) => {
     const grp = groupById(g.groupId);
-    lines.push([fmtDate(g.date), grp ? grp.name : '', variantLabel(g), g.vpTarget, g.durationMin || '', i + 1, memberName(p.memberId),
+    lines.push([fmtDate(g.date), grp ? grp.name : 'Spontan', variantLabel(g), g.vpTarget, g.durationMin || '', i + 1, memberName(p.memberId),
       (colorById(p.color) || {}).name || '', p.points, g.winnerId === p.memberId ? 'ja' : '', g.longestRoadId === p.memberId ? 'ja' : '',
       g.largestArmyId === p.memberId ? 'ja' : '', i === 0 ? g.notes : ''].map(q).join(';'));
   }));
@@ -1216,7 +1261,7 @@ async function doImport(file){
 /* ===== Events ===== */
 document.querySelectorAll('nav.tabbar button').forEach(b => b.addEventListener('click', () => showPage(b.dataset.page)));
 $('fab').addEventListener('click', () => {
-  if (currentPage === 'games') openGame(); else if (currentPage === 'groups') openGroup(); else if (currentPage === 'members') openMember();
+  if (currentPage === 'games') openPick(); else if (currentPage === 'groups') openGroup(); else if (currentPage === 'members') openMember();
   const first = { games: null, groups: 'groupName', members: 'memberName' }[currentPage];
   if (first) $(first).focus();
 });
@@ -1247,11 +1292,25 @@ $('gameCancel').addEventListener('click', () => closeSheet('sheetGame'));
 $('gameSave').addEventListener('click', saveGame);
 $('gameDelete').addEventListener('click', deleteGame);
 
-$('gameGroup').addEventListener('change', () => {
-  const grp = groupById($('gameGroup').value);
-  if (!grp) return;
-  if (editGameId){ draft.groupId = grp.id; }
-  else { applyGroupDefaults(grp); $('gameVp').value = draft.vpTarget; winnerManual = false; openColorIdx = -1; }
+$('gameAssign').addEventListener('change', e => {
+  const grp = groupById(e.target.value); if (!grp) return;
+  if (!confirm(`Diese spontane Partie der Gruppe «${grp.name}» zuweisen? Das lässt sich nicht rückgängig machen (wirksam beim Sichern).`)){ e.target.value = ''; return; }
+  draft.groupId = grp.id; renderGroupLabel(); renderGameForm();
+});
+$('pickCancel').addEventListener('click', () => closeSheet('sheetPick'));
+$('pickList').addEventListener('click', e => {
+  const c = e.target.closest('[data-gid]'); if (!c) return;
+  closeSheet('sheetPick'); openGame(null, c.dataset.gid);
+});
+$('btnNewMember').addEventListener('click', () => { $('newMemberRow').hidden = false; $('newMemberName').focus(); });
+$('newMemberAdd').addEventListener('click', async () => {
+  const name = $('newMemberName').value.trim();
+  if (!name){ $('newMemberName').focus(); return; }
+  if (state.members.some(m => m.name.toLowerCase() === name.toLowerCase())){ alert('Diesen Namen gibt es bereits.'); return; }
+  const m = Object.assign(createMember(), { id: uid(), name, created: new Date().toISOString() });
+  state.members.push(m); await save('members');
+  if (draft.players.length < 6) addPlayer(m.id);
+  $('newMemberName').value = ''; $('newMemberRow').hidden = true;
   renderGameForm();
 });
 $('gameExpChips').addEventListener('click', e => {
