@@ -8,6 +8,7 @@ Ein Gerät, kein Login, kein Sync (Entscheid 14.12.2026). Zielgeräte: iPhone un
 
 ## Dateien
 `index.html` (gesamte App), `sw.js`, `manifest.json`, `icon-192.png`, `icon-512.png`, `CLAUDE.md`
+`.nojekyll` (leer): GitHub Pages liefert die Dateien direkt aus, ohne Jekyll-Build. Der Build ist am 22.12.2026 an einer GitHub-Störung gescheitert und wird nicht gebraucht.
 
 ## Pflichtschritte bei jeder Änderung
 1. `CACHE_NAME` in `sw.js` hochzählen (`siedlerbuch-vN`); die App zeigt die Version daraus an.
