@@ -33,7 +33,7 @@ Neue Felder immer optional (`Object.assign(createX(), alt)` in `normalize()`).
 ## Fachregeln
 - Grundspiel immer; Erweiterungen (Seefahrer, Städte & Ritter, Händler & Barbaren, Entdecker & Piraten, 5–6 Spieler) als Mehrfachauswahl.
 - Spielfarben: Rot, Blau, Weiss, Orange, Grün, Braun.
-- Sieger: automatisch höchste Punktzahl, bei Gleichstand manuell; manuelle Wahl hat Vorrang.
+- Sieger: automatisch höchste Punktzahl, bei Gleichstand manuell; manuelle Wahl hat Vorrang. Beim Bearbeiten folgt der Sieger den Punkten, solange er der Automatik entspricht (v9); sonst Warnhinweis, wenn jemand mehr Punkte hat.
 - Mitglied mit Partien nicht löschbar → archivieren. Gruppe mit Partien nicht löschbar.
 - Teilnehmer: bei neuer Partie nichts vorausgewählt; nur Gruppenmitglieder, in Sitzreihenfolge antippen (keine Gäste mehr, v3). Alte Partien mit Gästen bleiben gültig.
 - Spielerzeile einzeilig: Platz · Name · Farbknopf (öffnet Farbwahl, belegte Farbe wird getauscht) · Punkte · ↑ ↓.
@@ -42,7 +42,7 @@ Neue Felder immer optional (`Object.assign(createX(), alt)` in `normalize()`).
 
 ## Statistik
 Filter: Gruppe, Jahr, Variante (alle / nur Grundspiel / mit Erweiterung X).
-Gruppe: Kennzahlen, Rangliste (Siegquote), Verlaufsdiagramm (SVG), Startposition → Schlussrang (alle Positionen), Sonderkarten und Sieg, Sonderkarten pro Spieler.
+Gruppe: Kennzahlen, Rangliste (Siegquote; unter 5 Partien in der Auswahl am Schluss und ohne 🏆, `MIN_RANKED`, v9), Verlaufsdiagramm (SVG), Startposition → Schlussrang (alle Positionen), Sonderkarten und Sieg, Sonderkarten pro Spieler.
 Mitglied: Kennzahlen (inkl. Ø Rang), Siegesserie (aktuell/beste), Form (letzte 10 als Punktreihe, Form- vs. Gesamtquote), Startposition, Kopf an Kopf, Sonderkarten.
 Gruppe (v4): Form-Tabelle pro Spieler nach «Siege im Verlauf».
 Kopf an Kopf (v4): sortiert nach «vorne» absteigend; vorne >50% grün, <50% rot; hinten <50% grün, >50% rot; Name in Farbe von «vorne»; genau 50% Standardfarbe.
@@ -57,6 +57,13 @@ Partienliste: Spieler auf zwei Zeilen (oben ceil(n/2)). Version nur unter «Mehr
 - Spontan: alle aktiven Mitglieder wählbar + «+ Neues Mitglied» (nur Name) direkt in der Maske.
 - Filter Partien/Statistik: Option «Spontane Partien» (`__spontan`); «Alle Gruppen» enthält sie.
 - Elo spontaner Partien: über alle Partien (Formular und ▲/▼ in der Liste).
+
+## Datensicherheit (v9)
+- `Storage` reicht Fehler weiter. Lesefehler beim Start → Sperrbildschirm `loadError`, `save()` schreibt nichts (sonst würde der Bestand mit leeren Daten überschrieben).
+- `save()` schreibt alle Keys in einer Transaktion und liefert true/false; bei Fehler Meldung und Rückkehr zum gespeicherten Stand. Aufrufer schliessen das Formular nur bei true.
+- Sichern/Löschen laufen über `once()` (Schutz vor Doppeltipp). «Abbrechen» im Partie-Formular fragt nach, wenn etwas geändert wurde.
+- `sw.js`: `install` ohne `catch`, damit ein abgebrochenes Update den alten Cache nicht löscht.
+- Dauer: Minuten oder `1:30` / `1h30` (`parseDuration`).
 
 ## Elo (v5)
 Immer berechnet (`computeElo`, nicht gespeichert), über die gefilterten Partien chronologisch. Start 1000, K = 32, pro Duell K/(n-1); paarweise Duelle nach Schlussrang, gleicher Rang = Remis. Schalter unter «Mehr» blendet nur die Anzeige ein/aus. Gruppe: Elo-Rangliste mit ▲/▼ letzte Partie + Elo-Verlauf. Mitglied: aktuelle Elo, Veränderung, Rang, Höchst-/Tiefstwert, Verlauf.

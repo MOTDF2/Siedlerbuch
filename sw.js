@@ -1,11 +1,12 @@
 /* index.html/manifest/Navigationen network-first mit no-store, Icons cache-first.
    Bei JEDER Auslieferung CACHE_NAME hochzählen. */
-const CACHE_NAME = 'siedlerbuch-v8';
+const CACHE_NAME = 'siedlerbuch-v9';
 const CORE = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
   self.skipWaiting();
-  e.waitUntil(caches.open(CACHE_NAME).then(c => c.addAll(CORE)).catch(() => {}));
+  /* Kein catch: Schlägt ein Download fehl, bleibt die alte Version samt Cache aktiv. */
+  e.waitUntil(caches.open(CACHE_NAME).then(c => c.addAll(CORE)));
 });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys()
