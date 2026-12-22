@@ -3,7 +3,7 @@
 Private Offline-PWA für Siedler-Spielabende: Mitglieder, Gruppen, Partien, Statistik (Gruppe und Mitglied).
 Ein Gerät, kein Login, kein Sync (Entscheid 14.12.2026). Zielgeräte: iPhone und Android.
 
-- Hosting: GitHub Pages, `https://motdf2.github.io/siedlerbuch/` (Repo muss öffentlich sein)
+- Hosting: GitHub Pages, `https://motdf2.github.io/Siedlerbuch/` (grosses S, klein geschrieben = 404; Repo muss öffentlich sein)
 - Erstellt nach Skill `app-handy-offline`
 
 ## Dateien
