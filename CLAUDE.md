@@ -68,7 +68,8 @@ Partienliste: Spieler auf zwei Zeilen (oben ceil(n/2)). Version nur unter «Mehr
 
 ## Punkte aus Entwicklungskarten (v10)
 - `players[].devPoints` = Anteil von `points` («davon»), nie dazuzählen. Sieger, Schlussrang und Elo rechnen unverändert mit `points`. Sichern verweigert `devPoints > points`.
-- `null` = nicht erfasst (alle Partien vor v10), nie als 0 werten. Sobald ein Feld einer Partie ausgefüllt ist, werden leere Felder beim Sichern zu 0.
+- Neue Partien: alle Felder mit 0 vorausgefüllt (v11, Wunsch Gregi), immer erfasst. 0 verschwindet beim Antippen und kommt zurück, wenn das Feld leer bleibt.
+- `null` = nicht erfasst (alle Partien vor v10), nie als 0 werten, auch nicht beim Bearbeiten aus anderem Grund (`devOpen`). Sobald ein Feld einer Partie ausgefüllt ist, werden leere Felder beim Sichern zu 0.
 - Eingabe als eigener Block unter den Spielerzeilen (diese bleiben einzeilig). Partienliste: 🃏n ab 1 Punkt. CSV-Spalte «davon Entwicklungskarten».
 - Statistik nur über erfasste Partien, Blöcke ausgeblendet, wenn keine erfasst: Gruppe «Entwicklungskarten und Sieg» und «… pro Spieler», Mitglied «Entwicklungskarten».
 - `sw.js` löscht seit v10 nur noch Caches mit Präfix `siedlerbuch-v` (andere Apps teilen dieselbe Herkunft).
