@@ -1,6 +1,6 @@
 /* index.html/manifest/Navigationen network-first mit no-store, Icons cache-first.
    Bei JEDER Auslieferung CACHE_NAME hochzählen. */
-const CACHE_NAME = 'siedlerbuch-v9';
+const CACHE_NAME = 'siedlerbuch-v10';
 const CORE = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
@@ -8,9 +8,10 @@ self.addEventListener('install', e => {
   /* Kein catch: Schlägt ein Download fehl, bleibt die alte Version samt Cache aktiv. */
   e.waitUntil(caches.open(CACHE_NAME).then(c => c.addAll(CORE)));
 });
+/* Nur eigene alte Caches löschen: Alle Apps unter motdf2.github.io teilen sich den Cache-Speicher. */
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys()
-    .then(keys => Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k))))
+    .then(keys => Promise.all(keys.filter(k => k.startsWith('siedlerbuch-v') && k !== CACHE_NAME).map(k => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
 /* Navigationen per URL holen; Safari verweigert umgeleitete Antworten: neu verpacken. */

@@ -129,6 +129,10 @@ details.card[open] summary{margin-bottom:6px;}
 h2.sec{font-size:14px; color:var(--muted); text-transform:uppercase; letter-spacing:.05em; margin:22px 0 4px;}
 .seatno{display:inline-flex; width:26px; height:26px; border-radius:50%; background:var(--accent-soft); color:var(--accent); align-items:center; justify-content:center; font-weight:700; font-size:14px;}
 .pts{text-align:center; font-weight:700;}
+.devgrid{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:6px 12px;}
+.devgrid label{display:grid; grid-template-columns:minmax(0,1fr) 56px; gap:6px; align-items:center; margin:0; color:var(--text); font-size:15px;}
+.devgrid label span{overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+.devgrid input{padding:8px 4px; height:40px;}
 .hidden-file{position:absolute; top:0; left:0; opacity:0; width:1px; height:1px;}
 .winner-line{font-weight:600;}
 </style>
@@ -318,6 +322,11 @@ h2.sec{font-size:14px; color:var(--muted); text-transform:uppercase; letter-spac
     </div>
     <label>Reihenfolge, Farbe und Punkte</label>
     <div id="gamePlayers"></div>
+    <div id="gameDevWrap" hidden>
+      <label>🃏 Davon Punkte aus Entwicklungskarten</label>
+      <div class="pl devgrid" id="gameDev"></div>
+      <div class="muted small">Im Total oben bereits enthalten. Sobald ein Feld ausgefüllt ist, zählen leere Felder als 0. Hatte niemand welche: bei einer Person 0 eintragen. Alles leer = nicht erfasst.</div>
+    </div>
     <details class="card" id="gameEloBox" hidden><summary id="gameEloSummary">Elo-Wertung dieser Partie</summary><div id="gameEloBody"></div></details>
     <div class="filters form2">
       <div><label for="gameLR">Längste Handelsstrasse</label><select id="gameLR"></select></div>
@@ -374,7 +383,8 @@ const Storage = {
 /* ===== Datenmodell ===== */
 const createMember = () => ({ id: '', name: '', color: '', archived: false, created: '' });
 const createGroup = () => ({ id: '', name: '', memberIds: [], vpTarget: 10, expansions: [], created: '' });
-const createPlayer = () => ({ memberId: '', color: '', points: null });
+/* devPoints: Anteil der points aus Entwicklungskarten; null = nicht erfasst (alte Partien), nie als 0 werten */
+const createPlayer = () => ({ memberId: '', color: '', points: null, devPoints: null });
 const createGame = () => ({ id: '', date: '', groupId: '', expansions: [], vpTarget: 10, durationMin: null,
   players: [], winnerId: '', longestRoadId: '', largestArmyId: '', notes: '', created: '', updated: '' });
 const createSettings = () => ({ lastBackup: '', backupReminderDays: 90, eloEnabled: true });
@@ -644,7 +654,7 @@ function renderGames(){
     const sp = [...g.players].sort((a, b) => (b.memberId === g.winnerId) - (a.memberId === g.winnerId) || (b.points || 0) - (a.points || 0));
     const ps = sp.map(p => {
       const c = colorById(p.color);
-      const tags = (p.memberId === g.longestRoadId ? ' 🛤️' : '') + (p.memberId === g.largestArmyId ? ' ⚔️' : '');
+      const tags = (p.memberId === g.longestRoadId ? ' 🛤️' : '') + (p.memberId === g.largestArmyId ? ' ⚔️' : '') + (p.devPoints ? ' 🃏' + p.devPoints : '');
       return `<span class="${p.memberId === g.winnerId ? 'winner-line' : ''}">${c ? `<span class="dot" style="background:${c.hex};width:10px;height:10px"></span> ` : ''}${p.memberId === g.winnerId ? '🏆 ' : ''}${esc(memberName(p.memberId))} ${p.points != null ? p.points : '–'}${tags}${ed[p.memberId] != null ? (n => ` <span class="elo-tag ${n > 0 ? 'good' : n < 0 ? 'bad' : ''}" style="font-weight:400">${n > 0 ? '▲' + n : n < 0 ? '▼' + Math.abs(n) : '±0'}</span>`)(Math.round(ed[p.memberId])) : ''}</span>`;
     }).join('');
     const cols = Math.max(1, Math.ceil(sp.length / 2));
@@ -755,6 +765,8 @@ function renderGameForm(){
       ${openColorIdx === i ? `<div class="colorpick">${COLORS.map(cc => `<button type="button" data-color="${cc.id}" class="${cc.id === p.color ? 'on' : (used.includes(cc.id) ? 'used' : '')}" style="background:${cc.hex}" aria-label="${cc.name}"></button>`).join('')}</div>` : ''}
     </div>`;
   }).join('') : '<div class="muted small">Noch keine Teilnehmer angetippt.</div>';
+  $('gameDevWrap').hidden = !n;
+  $('gameDev').innerHTML = draft.players.map((p, i) => `<label><span>${esc(memberName(p.memberId))}</span><input type="text" class="pts" inputmode="numeric" maxlength="2" placeholder="–" data-dev="${i}" value="${p.devPoints != null ? p.devPoints : ''}" aria-label="Punkte aus Entwicklungskarten: ${esc(memberName(p.memberId))}"></label>`).join('');
   renderGameSelects();
 }
 function renderGameSelects(){
@@ -829,6 +841,9 @@ async function saveGame(){
   if (draft.players.length < 2){ alert('Bitte mindestens 2 Teilnehmer auswählen.'); return; }
   if (draft.players.some(p => p.points == null)){ alert('Bitte für alle Teilnehmer die Punkte eintragen.'); return; }
   if (!draft.winnerId){ alert('Bitte den Sieger wählen.'); return; }
+  const tooMany = draft.players.find(p => (p.devPoints || 0) > p.points);
+  if (tooMany){ alert(`${memberName(tooMany.memberId)}: ${tooMany.devPoints} Punkte aus Entwicklungskarten sind mehr als das Total (${tooMany.points}). Das Total muss sie enthalten.`); return; }
+  if (draft.players.some(p => p.devPoints != null)) draft.players.forEach(p => { if (p.devPoints == null) p.devPoints = 0; });
   const colors = draft.players.map(p => p.color).filter(Boolean);
   if (new Set(colors).size !== colors.length){ if (!confirm('Eine Farbe ist doppelt vergeben. Trotzdem sichern?')) return; }
   draft.updated = new Date().toISOString();
@@ -887,7 +902,8 @@ function rankIn(g, mid){
 }
 
 function memberStats(mid, games){
-  const s = { results: [], played: 0, wins: 0, pts: 0, deficit: 0, rankSum: 0, lr: 0, lrWins: 0, la: 0, laWins: 0, seats: {}, bestStreak: 0, curStreak: 0, h2h: {} };
+  const s = { results: [], played: 0, wins: 0, pts: 0, deficit: 0, rankSum: 0, lr: 0, lrWins: 0, la: 0, laWins: 0, seats: {}, bestStreak: 0, curStreak: 0, h2h: {},
+    dev: { n: 0, sum: 0, pts: 0, max: 0, withN: 0, withWins: 0, noneWins: 0 } };   // nur Partien mit erfassten Entwicklungskarten-Punkten
   let streak = 0;
   games.forEach(g => {
     const idx = g.players.findIndex(p => p.memberId === mid);
@@ -900,6 +916,10 @@ function memberStats(mid, games){
     s.rankSum += rankIn(g, mid);
     if (g.longestRoadId === mid){ s.lr++; if (win) s.lrWins++; }
     if (g.largestArmyId === mid){ s.la++; if (win) s.laWins++; }
+    if (me.devPoints != null){
+      const d = s.dev; d.n++; d.sum += me.devPoints; d.pts += me.points || 0; d.max = Math.max(d.max, me.devPoints);
+      if (me.devPoints > 0){ d.withN++; if (win) d.withWins++; } else if (win) d.noneWins++;
+    }
     const seat = idx + 1;
     s.seats[seat] = s.seats[seat] || { n: 0, w: 0 }; s.seats[seat].n++; if (win) s.seats[seat].w++;
     streak = win ? streak + 1 : 0; s.bestStreak = Math.max(s.bestStreak, streak);
@@ -941,7 +961,15 @@ function groupStats(games){
     if (g.longestRoadId && g.longestRoadId === g.largestArmyId){ sk.both++; if (g.longestRoadId === g.winnerId) sk.bothWin++; }
     if (g.winnerId && g.longestRoadId !== g.winnerId && g.largestArmyId !== g.winnerId) sk.noneWin++;
   });
-  return { rows, per, total: games.length, avgDur: withDur.length ? withDur.reduce((t, g) => t + g.durationMin, 0) / withDur.length : NaN, maxN, pos, sk };
+  // Entwicklungskarten: Sieger gegen übrige, nur erfasste Partien
+  const dev = { games: 0, winWith: 0, winSum: 0, restN: 0, restSum: 0 };
+  games.forEach(g => {
+    const w = g.players.find(p => p.memberId === g.winnerId);
+    if (!w || g.players.some(p => p.devPoints == null)) return;
+    dev.games++; dev.winSum += w.devPoints; if (w.devPoints > 0) dev.winWith++;
+    g.players.forEach(p => { if (p !== w){ dev.restN++; dev.restSum += p.devPoints; } });
+  });
+  return { dev, rows, per, total: games.length, avgDur: withDur.length ? withDur.reduce((t, g) => t + g.durationMin, 0) / withDur.length : NaN, maxN, pos, sk };
 }
 
 /* ---- Blöcke: eine Beschreibung für Bildschirm, Bild und PDF ---- */
@@ -1160,6 +1188,7 @@ function formOf(s){
   const tone = fr > total + 1e-9 ? { c: 'good' } : fr < total - 1e-9 ? { c: 'bad' } : {};
   return { last, fr, total, tone };
 }
+const devNote = (n, total) => `Punkte aus Entwicklungskarten, im Total enthalten. Erfasst in ${n} von ${total} Partien.`;
 const pctOnly = (k, n) => n ? fmtPct(k / n) : '–';
 
 function renderGroupStats(games, out){
@@ -1201,6 +1230,18 @@ function renderGroupStats(games, out){
   if (holders.length) blocks.push({ t: 'table', title: 'Sonderkarten pro Spieler', head: ['Name', '🛤️', 'davon Siege', '⚔️', 'davon Siege'], align: ['l', 'r', 'r', 'r', 'r'],
     rows: holders.map(({ r, m }) => [r.name, pctOnly(m.lr, m.played), pctOnly(m.lrWins, m.lr), pctOnly(m.la, m.played), pctOnly(m.laWins, m.la)]),
     note: 'Anteil der eigenen Partien mit der Karte und davon gewonnen.' });
+  const dv = s.dev;
+  if (dv.games){
+    blocks.push({ t: 'table', title: 'Entwicklungskarten und Sieg', align: ['l', 'r'], rows: [
+      ['🃏 Sieger mit Punkten aus Karten', pctOnly(dv.winWith, dv.games)],
+      ['Ø Kartenpunkte Sieger', fmtNum(dv.winSum / dv.games)],
+      ['Ø Kartenpunkte übrige', fmtNum(dv.restSum / dv.restN)]],
+      note: devNote(dv.games, s.total) });
+    const dr = s.rows.map(r => ({ r, d: s.per[r.id].dev })).filter(x => x.d.n).sort((a, b) => b.d.sum / b.d.n - a.d.sum / a.d.n);
+    blocks.push({ t: 'table', title: 'Entwicklungskarten pro Spieler', head: ['Name', 'Part.', 'Ø Punkte', 'Anteil SP', 'Max.'], align: ['l', 'r', 'r', 'r', 'r'],
+      rows: dr.map(({ r, d }) => [r.name, d.n, fmtNum(d.sum / d.n), pctOnly(d.sum, d.pts), d.max]),
+      note: 'Anteil SP = Anteil der eigenen Siegpunkte, der aus Entwicklungskarten stammt.' });
+  }
   out.innerHTML = shareBar + blocksHTML(blocks);
   const grpSel = groupById($('statsGroup').value);
   prepareReport('Gruppenstatistik – ' + (grpSel ? grpSel.name : ($('statsGroup').value === SPONTAN ? 'Spontane Partien' : 'Alle Gruppen')), filterLabel() + ` · ${s.total} Partien`, blocks, 'siedlerbuch-gruppe');
@@ -1250,6 +1291,15 @@ function renderMemberStats(games, out){
     ['🛤️ Längste Handelsstrasse', pctOnly(s.lr, s.played), pctOnly(s.lrWins, s.lr)],
     ['⚔️ Grösste Rittermacht', pctOnly(s.la, s.played), pctOnly(s.laWins, s.la)]],
     note: '«erhalten» = Anteil der eigenen Partien; «davon Siege» = Anteil davon gewonnen.' });
+  const d = s.dev;
+  if (d.n) blocks.push({ t: 'table', title: '🃏 Entwicklungskarten', align: ['l', 'r'], rows: [
+    ['Ø Punkte pro Partie', fmtNum(d.sum / d.n)],
+    ['Anteil an den Siegpunkten', pctOnly(d.sum, d.pts)],
+    ['Höchstwert in einer Partie', d.max],
+    ['Partien mit Kartenpunkten', pctOnly(d.withN, d.n)],
+    ['Siegquote mit Kartenpunkten', pctOnly(d.withWins, d.withN)],
+    ['Siegquote ohne Kartenpunkte', pctOnly(d.noneWins, d.n - d.withN)]],
+    note: devNote(d.n, s.played) });
   out.innerHTML = shareBar + blocksHTML(blocks);
   prepareReport('Statistik ' + m.name, filterLabel() + ` · ${s.played} Partien`, blocks, 'siedlerbuch-' + m.name.toLowerCase().replace(/[^a-z0-9äöü]+/g, '-'));
 }
@@ -1263,13 +1313,13 @@ function backupObject(){
 function prepareExports(){
   const stamp = todayISO();
   preparedBackup = new File([JSON.stringify(backupObject(), null, 1)], `siedlerbuch-backup-${stamp}.json`, { type: 'application/json' });
-  const head = ['Datum', 'Gruppe', 'Variante', 'Ziel-SP', 'Dauer (min)', 'Startposition', 'Spieler', 'Farbe', 'Punkte', 'Sieger', 'Längste Handelsstrasse', 'Grösste Rittermacht', 'Notiz'];
+  const head = ['Datum', 'Gruppe', 'Variante', 'Ziel-SP', 'Dauer (min)', 'Startposition', 'Spieler', 'Farbe', 'Punkte', 'davon Entwicklungskarten', 'Sieger', 'Längste Handelsstrasse', 'Grösste Rittermacht', 'Notiz'];
   const q = v => { const s = String(v == null ? '' : v); return /[;"\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
   const lines = [head.join(';')];
   [...state.games].sort((a, b) => a.date.localeCompare(b.date)).forEach(g => g.players.forEach((p, i) => {
     const grp = groupById(g.groupId);
     lines.push([fmtDate(g.date), grp ? grp.name : 'Spontan', variantLabel(g), g.vpTarget, g.durationMin || '', i + 1, memberName(p.memberId),
-      (colorById(p.color) || {}).name || '', p.points, g.winnerId === p.memberId ? 'ja' : '', g.longestRoadId === p.memberId ? 'ja' : '',
+      (colorById(p.color) || {}).name || '', p.points, p.devPoints, g.winnerId === p.memberId ? 'ja' : '', g.longestRoadId === p.memberId ? 'ja' : '',
       g.largestArmyId === p.memberId ? 'ja' : '', i === 0 ? g.notes : ''].map(q).join(';'));
   }));
   preparedCsv = new File(['﻿' + lines.join('\r\n')], `siedlerbuch-partien-${stamp}.csv`, { type: 'text/csv' });
@@ -1395,6 +1445,11 @@ $('gamePlayers').addEventListener('input', e => {
   const row = e.target.closest('.pl'); if (!row) return;
   const p = draft.players[+row.dataset.i];
   if (e.target.dataset.f === 'points'){ p.points = parseIntSafe(e.target.value); if (!winnerManual){ draft.winnerId = autoWinner(); $('gameWinner').value = draft.winnerId; } updateWinnerHint(); }
+});
+$('gameDev').addEventListener('input', e => {
+  const p = draft.players[+e.target.dataset.dev]; if (!p) return;
+  const v = e.target.value.replace(/\D/g, ''); if (v !== e.target.value) e.target.value = v;
+  p.devPoints = parseIntSafe(v);
 });
 $('gamePlayers').addEventListener('click', e => {
   const row = e.target.closest('.pl'); if (!row) return;
