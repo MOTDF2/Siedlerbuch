@@ -23,7 +23,7 @@ PR per REST: `gh api repos/MOTDF2/siedlerbuch/pulls ...`, Merge per `gh api -X P
 - `members`: `[{id, name, color, archived, created}]` – `color` = Spielfarben-ID (Vorschlag)
 - `groups`: `[{id, name, memberIds[], vpTarget, expansions[], created}]`
 - `games`: `[{id, date 'YYYY-MM-DD', groupId, expansions[], vpTarget, durationMin|null,
-  players:[{memberId, color, points}], winnerId, longestRoadId, largestArmyId, notes, created, updated}]`
+  players:[{memberId, color, points, devPoints|null}], winnerId, longestRoadId, largestArmyId, notes, created, updated}]`
   – Reihenfolge von `players` = Sitzreihenfolge, Index 0 = Startspieler
 - `settings`: `{lastBackup, backupReminderDays, eloEnabled}` – Erinnerung in Tagen, Standard 90, 0 = aus; Elo-Anzeige Standard an
 Neue Felder immer optional (`Object.assign(createX(), alt)` in `normalize()`).
@@ -65,6 +65,13 @@ Partienliste: Spieler auf zwei Zeilen (oben ceil(n/2)). Version nur unter «Mehr
 - Sichern/Löschen laufen über `once()` (Schutz vor Doppeltipp). «Abbrechen» im Partie-Formular fragt nach, wenn etwas geändert wurde.
 - `sw.js`: `install` ohne `catch`, damit ein abgebrochenes Update den alten Cache nicht löscht.
 - Dauer: Minuten oder `1:30` / `1h30` (`parseDuration`).
+
+## Punkte aus Entwicklungskarten (v10)
+- `players[].devPoints` = Anteil von `points` («davon»), nie dazuzählen. Sieger, Schlussrang und Elo rechnen unverändert mit `points`. Sichern verweigert `devPoints > points`.
+- `null` = nicht erfasst (alle Partien vor v10), nie als 0 werten. Sobald ein Feld einer Partie ausgefüllt ist, werden leere Felder beim Sichern zu 0.
+- Eingabe als eigener Block unter den Spielerzeilen (diese bleiben einzeilig). Partienliste: 🃏n ab 1 Punkt. CSV-Spalte «davon Entwicklungskarten».
+- Statistik nur über erfasste Partien, Blöcke ausgeblendet, wenn keine erfasst: Gruppe «Entwicklungskarten und Sieg» und «… pro Spieler», Mitglied «Entwicklungskarten».
+- `sw.js` löscht seit v10 nur noch Caches mit Präfix `siedlerbuch-v` (andere Apps teilen dieselbe Herkunft).
 
 ## Elo (v5)
 Immer berechnet (`computeElo`, nicht gespeichert), über die gefilterten Partien chronologisch. Start 1000, K = 32, pro Duell K/(n-1); paarweise Duelle nach Schlussrang, gleicher Rang = Remis. Schalter unter «Mehr» blendet nur die Anzeige ein/aus. Gruppe: Elo-Rangliste mit ▲/▼ letzte Partie + Elo-Verlauf. Mitglied: aktuelle Elo, Veränderung, Rang, Höchst-/Tiefstwert, Verlauf.
