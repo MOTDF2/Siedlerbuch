@@ -325,7 +325,7 @@ h2.sec{font-size:14px; color:var(--muted); text-transform:uppercase; letter-spac
     <div id="gameDevWrap" hidden>
       <label>🃏 Davon Punkte aus Entwicklungskarten</label>
       <div class="pl devgrid" id="gameDev"></div>
-      <div class="muted small">Im Total oben bereits enthalten. Sobald ein Feld ausgefüllt ist, zählen leere Felder als 0. Hatte niemand welche: bei einer Person 0 eintragen. Alles leer = nicht erfasst.</div>
+      <div class="muted small" id="gameDevHint"></div>
     </div>
     <details class="card" id="gameEloBox" hidden><summary id="gameEloSummary">Elo-Wertung dieser Partie</summary><div id="gameEloBody"></div></details>
     <div class="filters form2">
@@ -733,8 +733,10 @@ function addPlayer(mid){
   const m = memberById(mid);
   let color = m && m.color && !used.includes(m.color) ? m.color : '';
   if (!color){ const free = COLORS.find(c => !used.includes(c.id)); color = free ? free.id : ''; }
-  draft.players.push(Object.assign(createPlayer(), { memberId: mid, color }));
+  draft.players.push(Object.assign(createPlayer(), { memberId: mid, color, devPoints: devOpen() ? null : 0 }));
 }
+/* Gespeicherte Partie ohne Kartenpunkte (vor v10): bleibt «nicht erfasst», bis jemand einen Wert einträgt */
+function devOpen(){ return !!editGameId && draft.players.every(p => p.devPoints == null); }
 let openColorIdx = -1;
 function renderGameForm(){
   $('gameExpChips').innerHTML = chipsHTML(EXPANSIONS.map(e => ({ value: e, label: e })), draft.expansions);
@@ -766,6 +768,7 @@ function renderGameForm(){
     </div>`;
   }).join('') : '<div class="muted small">Noch keine Teilnehmer angetippt.</div>';
   $('gameDevWrap').hidden = !n;
+  $('gameDevHint').textContent = 'Im Total oben bereits enthalten.' + (devOpen() ? ' Bei dieser Partie noch nicht erfasst. Sobald ein Feld ausgefüllt ist, zählen leere Felder als 0.' : '');
   $('gameDev').innerHTML = draft.players.map((p, i) => `<label><span>${esc(memberName(p.memberId))}</span><input type="text" class="pts" inputmode="numeric" maxlength="2" placeholder="–" data-dev="${i}" value="${p.devPoints != null ? p.devPoints : ''}" aria-label="Punkte aus Entwicklungskarten: ${esc(memberName(p.memberId))}"></label>`).join('');
   renderGameSelects();
 }
@@ -843,7 +846,7 @@ async function saveGame(){
   if (!draft.winnerId){ alert('Bitte den Sieger wählen.'); return; }
   const tooMany = draft.players.find(p => (p.devPoints || 0) > p.points);
   if (tooMany){ alert(`${memberName(tooMany.memberId)}: ${tooMany.devPoints} Punkte aus Entwicklungskarten sind mehr als das Total (${tooMany.points}). Das Total muss sie enthalten.`); return; }
-  if (draft.players.some(p => p.devPoints != null)) draft.players.forEach(p => { if (p.devPoints == null) p.devPoints = 0; });
+  if (!devOpen()) draft.players.forEach(p => { if (p.devPoints == null) p.devPoints = 0; });
   const colors = draft.players.map(p => p.color).filter(Boolean);
   if (new Set(colors).size !== colors.length){ if (!confirm('Eine Farbe ist doppelt vergeben. Trotzdem sichern?')) return; }
   draft.updated = new Date().toISOString();
@@ -1445,6 +1448,12 @@ $('gamePlayers').addEventListener('input', e => {
   const row = e.target.closest('.pl'); if (!row) return;
   const p = draft.players[+row.dataset.i];
   if (e.target.dataset.f === 'points'){ p.points = parseIntSafe(e.target.value); if (!winnerManual){ draft.winnerId = autoWinner(); $('gameWinner').value = draft.winnerId; } updateWinnerHint(); }
+});
+/* Vorgabe 0 beim Antippen ausblenden, damit aus «2» nicht «20» wird; leer verlassen = wieder 0 */
+$('gameDev').addEventListener('focusin', e => { const t = e.target; t.dataset.zero = t.value === '0' ? '1' : ''; if (t.dataset.zero) t.value = ''; });
+$('gameDev').addEventListener('focusout', e => {
+  const t = e.target, p = draft && draft.players[+t.dataset.dev];
+  if (p && t.value === '' && (t.dataset.zero || !editGameId)){ t.value = '0'; p.devPoints = 0; }
 });
 $('gameDev').addEventListener('input', e => {
   const p = draft.players[+e.target.dataset.dev]; if (!p) return;
